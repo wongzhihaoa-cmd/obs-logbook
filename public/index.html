@@ -34,8 +34,8 @@
   .bg-layer.active{ opacity:1; }
   .bg-scrim{ position:absolute; inset:0; background:linear-gradient(180deg, rgba(11,35,46,0.15) 0%, rgba(11,35,46,0.05) 40%, rgba(11,35,46,0.55) 100%); pointer-events:none; }
 
-  .screen{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:22px; opacity:0; transform:translateY(10px); pointer-events:none; transition:opacity .32s var(--spring-smooth), transform .32s var(--spring-smooth); }
-  .screen.active{ opacity:1; transform:translateY(0); pointer-events:auto; }
+  .screen{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:22px; opacity:0; transform:translateY(18px) scale(0.98); pointer-events:none; transition:opacity .4s var(--spring-smooth), transform .4s var(--spring-smooth); }
+  .screen.active{ opacity:1; transform:translateY(0) scale(1); pointer-events:auto; }
 
   .card{ background:var(--sand); border-radius:var(--radius); box-shadow:0 20px 50px rgba(6,20,26,0.35), 0 2px 0 rgba(255,255,255,0.5) inset; padding:34px 30px; max-width:460px; width:100%; position:relative; }
   .card::before{ content:''; position:absolute; inset:10px; border:1.5px dashed rgba(18,49,63,0.18); border-radius:calc(var(--radius) - 6px); pointer-events:none; }
@@ -85,10 +85,11 @@
   @keyframes bob{ 0%,100%{ transform:translateY(0); } 50%{ transform:translateY(-2px); } }
   .placed-cats{ position:absolute; inset:0; }
 
-  /* sized by height, not width: every cat sticker shares the same canvas height,
-     so scaling by height keeps them visually consistent regardless of each pose's width */
-  .placed-cat{ position:absolute; transform:translate(-50%,-50%); animation:popIn .45s var(--spring-bounce) both; cursor:pointer; touch-action:manipulation; }
-  .placed-cat img{ height:min(18vw, 78px); width:auto; display:block; filter:drop-shadow(0 6px 10px rgba(0,0,0,0.25)); transition:transform .15s var(--spring-snappy); }
+  /* fixed bounding box + object-fit:contain: cat art isn't uniform width-to-height
+     (e.g. a sprawled/lying pose is much wider), so scaling by a single axis either
+     shrinks or oversizes those poses — a shared box keeps every cat the same size */
+  .placed-cat{ position:absolute; width:min(20vw, 84px); height:min(18vw, 78px); transform:translate(-50%,-50%); animation:popIn .45s var(--spring-bounce) both; cursor:pointer; touch-action:manipulation; }
+  .placed-cat img{ width:100%; height:100%; object-fit:contain; display:block; filter:drop-shadow(0 6px 10px rgba(0,0,0,0.25)); transition:transform .15s var(--spring-snappy); }
   .placed-cat .remove-x{ position:absolute; top:-6px; right:-2px; width:22px; height:22px; border-radius:50%; background:rgba(11,35,46,0.85); color:#fff; font-size:13px; display:flex; align-items:center; justify-content:center; font-weight:800; box-shadow:0 2px 6px rgba(0,0,0,0.3); }
   .placed-cat:active img{ transform:scale(0.93); }
 
@@ -98,16 +99,16 @@
   .cat-tray::-webkit-scrollbar{ height:5px; }
   .cat-tray::-webkit-scrollbar-thumb{ background:rgba(255,255,255,0.25); border-radius:10px; }
 
-  .cat-chip{ flex:0 0 auto; min-width:78px; scroll-snap-align:start; display:flex; flex-direction:column; align-items:center; gap:4px; touch-action:none; cursor:grab; user-select:none; transition:opacity .2s, transform .18s var(--spring-snappy); }
-  .cat-chip img{ height:66px; width:auto; display:block; filter:drop-shadow(0 5px 8px rgba(0,0,0,0.3)); transition:transform .18s var(--spring-snappy); }
+  .cat-chip{ flex:0 0 auto; width:78px; scroll-snap-align:start; display:flex; flex-direction:column; align-items:center; gap:4px; touch-action:none; cursor:grab; user-select:none; transition:opacity .2s, transform .18s var(--spring-snappy); }
+  .cat-chip img{ width:78px; height:66px; object-fit:contain; display:block; filter:drop-shadow(0 5px 8px rgba(0,0,0,0.3)); transition:transform .18s var(--spring-snappy); }
   .cat-chip span{ font-size:11px; font-weight:800; color:#fff; text-shadow:0 1px 4px rgba(0,0,0,0.4); }
   .cat-chip:active img{ transform:scale(1.08); }
   .cat-chip.placed{ opacity:0.22; pointer-events:none; }
   .cat-chip.dragging{ opacity:0.35; }
   .cat-chip.locked{ opacity:0.3; pointer-events:none; }
 
-  .drag-ghost{ position:fixed; pointer-events:none; z-index:500; filter:drop-shadow(0 10px 16px rgba(0,0,0,0.4)); transform:translate(-50%,-50%) scale(1.12); }
-  .drag-ghost img{ height:70px; width:auto; display:block; }
+  .drag-ghost{ position:fixed; width:84px; height:70px; pointer-events:none; z-index:500; filter:drop-shadow(0 10px 16px rgba(0,0,0,0.4)); transform:translate(-50%,-50%) scale(1.12); }
+  .drag-ghost img{ width:100%; height:100%; object-fit:contain; display:block; }
 
   .set-sail-wrap{ padding:6px 20px 18px; display:flex; justify-content:center; }
   .set-sail-wrap .btn{ opacity:0; transform:translateY(10px) scale(0.96); pointer-events:none; transition:opacity .3s var(--spring-smooth), transform .3s var(--spring-bounce); }
@@ -116,11 +117,11 @@
   /* ---------- journey scene ---------- */
   .journey-wrap{ width:100%; height:100%; display:flex; flex-direction:column; align-items:center; }
   .companion-row{ display:flex; gap:16px; padding-top:14px; min-height:44px; }
-  .companion{ opacity:0.55; filter:drop-shadow(0 4px 6px rgba(0,0,0,0.3)) grayscale(0.15); }
-  .companion img{ height:30px; width:auto; display:block; }
+  .companion{ width:34px; height:30px; opacity:0.55; filter:drop-shadow(0 4px 6px rgba(0,0,0,0.3)) grayscale(0.15); }
+  .companion img{ width:100%; height:100%; object-fit:contain; display:block; }
 
   .cat-stage{ flex:0 0 auto; margin-top:6px; }
-  .cat-stage-img{ height:min(50vw, 210px); width:auto; animation:idleBob 4.2s ease-in-out infinite; filter:drop-shadow(0 12px 16px rgba(0,0,0,0.3)); }
+  .cat-stage-img{ width:min(54vw, 224px); height:min(50vw, 210px); object-fit:contain; animation:idleBob 4.2s ease-in-out infinite; filter:drop-shadow(0 12px 16px rgba(0,0,0,0.3)); }
   .cat-stage-img.pop{ animation:catPop .5s var(--spring-bounce) both, idleBob 4.2s ease-in-out infinite .5s; }
   @keyframes idleBob{ 0%,100%{ transform:translateY(0); } 50%{ transform:translateY(-3px); } }
   @keyframes catPop{ 0%{ opacity:0; transform:scale(0.55) translateY(24px);} 70%{opacity:1; transform:scale(1.07) translateY(-5px);} 100%{opacity:1; transform:scale(1) translateY(0);} }
@@ -142,6 +143,9 @@
   .nudge-box.show{ display:block; }
   .nudge-box.blocked{ background:#fff8e6; border-color:var(--amber); color:#8a5f00; font-weight:700; }
   @keyframes fadeInUp{ from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);} }
+
+  /* retriggerable entrance for content that swaps in place (cutscene text, affirm panel) */
+  .scene-fade{ animation:fadeInUp .4s var(--spring-smooth) both; }
 
   .journey-actions{ margin-top:14px; }
 
@@ -424,6 +428,10 @@ const App = {
     target.classList.add('active'); outgoing.classList.remove('active');
   },
 
+  replayAnim(el, cls){
+    el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
+  },
+
   renderProgress(elId){
     const el = document.getElementById(elId); el.innerHTML = '';
     const filled = elId==='progressPipsJourney' ? this.journeyIndex : this.placedCats.length;
@@ -562,6 +570,7 @@ const App = {
 
     document.getElementById('journeyAsk').style.display = 'block';
     document.getElementById('journeyAffirm').style.display = 'none';
+    this.replayAnim(document.getElementById('journeyAsk'), 'scene-fade');
     setTimeout(()=>document.getElementById('reflectBox').focus(), isFirst?400:250);
   },
 
@@ -609,6 +618,7 @@ const App = {
     document.getElementById('affirmText').textContent = em.affirm;
     document.getElementById('journeyAsk').style.display = 'none';
     document.getElementById('journeyAffirm').style.display = 'block';
+    this.replayAnim(document.getElementById('journeyAffirm'), 'scene-fade');
   },
 
   continueAfterAffirm(){
