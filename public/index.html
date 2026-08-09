@@ -80,13 +80,15 @@
   .kayak-zone.drag-over::after{ content:''; position:absolute; inset:8px; border:3px dashed rgba(255,255,255,0.7); border-radius:16px; animation:pulseZone 1s ease-in-out infinite; }
   @keyframes pulseZone{ 0%,100%{opacity:.5} 50%{opacity:1} }
 
-  .persona-figure{ position:relative; width:min(64vw, 280px); animation:bob 5.5s ease-in-out infinite; filter:drop-shadow(0 14px 18px rgba(0,0,0,0.28)); }
+  .persona-figure{ position:relative; width:min(64vw, 280px); animation:bob 7s ease-in-out infinite; filter:drop-shadow(0 14px 18px rgba(0,0,0,0.28)); }
   .persona-figure img{ width:100%; display:block; }
-  @keyframes bob{ 0%,100%{ transform:translateY(0); } 50%{ transform:translateY(-4px); } }
+  @keyframes bob{ 0%,100%{ transform:translateY(0); } 50%{ transform:translateY(-2px); } }
   .placed-cats{ position:absolute; inset:0; }
 
-  .placed-cat{ position:absolute; width:22%; transform:translate(-50%,-50%); animation:popIn .45s var(--spring-bounce) both; cursor:pointer; touch-action:manipulation; }
-  .placed-cat img{ width:100%; display:block; filter:drop-shadow(0 6px 10px rgba(0,0,0,0.25)); transition:transform .15s var(--spring-snappy); }
+  /* sized by height, not width: every cat sticker shares the same canvas height,
+     so scaling by height keeps them visually consistent regardless of each pose's width */
+  .placed-cat{ position:absolute; transform:translate(-50%,-50%); animation:popIn .45s var(--spring-bounce) both; cursor:pointer; touch-action:manipulation; }
+  .placed-cat img{ height:min(18vw, 78px); width:auto; display:block; filter:drop-shadow(0 6px 10px rgba(0,0,0,0.25)); transition:transform .15s var(--spring-snappy); }
   .placed-cat .remove-x{ position:absolute; top:-6px; right:-2px; width:22px; height:22px; border-radius:50%; background:rgba(11,35,46,0.85); color:#fff; font-size:13px; display:flex; align-items:center; justify-content:center; font-weight:800; box-shadow:0 2px 6px rgba(0,0,0,0.3); }
   .placed-cat:active img{ transform:scale(0.93); }
 
@@ -96,16 +98,16 @@
   .cat-tray::-webkit-scrollbar{ height:5px; }
   .cat-tray::-webkit-scrollbar-thumb{ background:rgba(255,255,255,0.25); border-radius:10px; }
 
-  .cat-chip{ flex:0 0 auto; width:78px; scroll-snap-align:start; display:flex; flex-direction:column; align-items:center; gap:4px; touch-action:none; cursor:grab; user-select:none; transition:opacity .2s, transform .18s var(--spring-snappy); }
-  .cat-chip img{ width:66px; display:block; filter:drop-shadow(0 5px 8px rgba(0,0,0,0.3)); transition:transform .18s var(--spring-snappy); }
+  .cat-chip{ flex:0 0 auto; min-width:78px; scroll-snap-align:start; display:flex; flex-direction:column; align-items:center; gap:4px; touch-action:none; cursor:grab; user-select:none; transition:opacity .2s, transform .18s var(--spring-snappy); }
+  .cat-chip img{ height:66px; width:auto; display:block; filter:drop-shadow(0 5px 8px rgba(0,0,0,0.3)); transition:transform .18s var(--spring-snappy); }
   .cat-chip span{ font-size:11px; font-weight:800; color:#fff; text-shadow:0 1px 4px rgba(0,0,0,0.4); }
   .cat-chip:active img{ transform:scale(1.08); }
   .cat-chip.placed{ opacity:0.22; pointer-events:none; }
   .cat-chip.dragging{ opacity:0.35; }
   .cat-chip.locked{ opacity:0.3; pointer-events:none; }
 
-  .drag-ghost{ position:fixed; width:76px; pointer-events:none; z-index:500; filter:drop-shadow(0 10px 16px rgba(0,0,0,0.4)); transform:translate(-50%,-50%) scale(1.12); }
-  .drag-ghost img{ width:100%; display:block; }
+  .drag-ghost{ position:fixed; pointer-events:none; z-index:500; filter:drop-shadow(0 10px 16px rgba(0,0,0,0.4)); transform:translate(-50%,-50%) scale(1.12); }
+  .drag-ghost img{ height:70px; width:auto; display:block; }
 
   .set-sail-wrap{ padding:6px 20px 18px; display:flex; justify-content:center; }
   .set-sail-wrap .btn{ opacity:0; transform:translateY(10px) scale(0.96); pointer-events:none; transition:opacity .3s var(--spring-smooth), transform .3s var(--spring-bounce); }
@@ -114,13 +116,13 @@
   /* ---------- journey scene ---------- */
   .journey-wrap{ width:100%; height:100%; display:flex; flex-direction:column; align-items:center; }
   .companion-row{ display:flex; gap:16px; padding-top:14px; min-height:44px; }
-  .companion{ width:36px; opacity:0.55; filter:drop-shadow(0 4px 6px rgba(0,0,0,0.3)) grayscale(0.15); }
-  .companion img{ width:100%; display:block; }
+  .companion{ opacity:0.55; filter:drop-shadow(0 4px 6px rgba(0,0,0,0.3)) grayscale(0.15); }
+  .companion img{ height:30px; width:auto; display:block; }
 
   .cat-stage{ flex:0 0 auto; margin-top:6px; }
-  .cat-stage-img{ width:min(46vw, 190px); animation:idleBob 3.6s ease-in-out infinite; filter:drop-shadow(0 12px 16px rgba(0,0,0,0.3)); }
-  .cat-stage-img.pop{ animation:catPop .5s var(--spring-bounce) both, idleBob 3.6s ease-in-out infinite .5s; }
-  @keyframes idleBob{ 0%,100%{ transform:translateY(0); } 50%{ transform:translateY(-6px); } }
+  .cat-stage-img{ height:min(50vw, 210px); width:auto; animation:idleBob 4.2s ease-in-out infinite; filter:drop-shadow(0 12px 16px rgba(0,0,0,0.3)); }
+  .cat-stage-img.pop{ animation:catPop .5s var(--spring-bounce) both, idleBob 4.2s ease-in-out infinite .5s; }
+  @keyframes idleBob{ 0%,100%{ transform:translateY(0); } 50%{ transform:translateY(-3px); } }
   @keyframes catPop{ 0%{ opacity:0; transform:scale(0.55) translateY(24px);} 70%{opacity:1; transform:scale(1.07) translateY(-5px);} 100%{opacity:1; transform:scale(1) translateY(0);} }
 
   .speech-bubble{ background:#fff; border-radius:18px; padding:16px 18px; max-width:420px; width:calc(100% - 40px); margin:10px auto 0; position:relative; box-shadow:0 10px 24px rgba(6,20,26,0.28); }
