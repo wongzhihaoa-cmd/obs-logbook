@@ -80,15 +80,16 @@
   .kayak-zone.drag-over::after{ content:''; position:absolute; inset:8px; border:3px dashed rgba(255,255,255,0.7); border-radius:16px; animation:pulseZone 1s ease-in-out infinite; }
   @keyframes pulseZone{ 0%,100%{opacity:.5} 50%{opacity:1} }
 
-  .persona-figure{ position:relative; width:min(64vw, 280px); animation:bob 7s ease-in-out infinite; filter:drop-shadow(0 14px 18px rgba(0,0,0,0.28)); }
+  .persona-figure{ position:relative; width:min(64vw, 280px); animation:rockGentle 5.5s var(--spring-smooth) infinite; filter:drop-shadow(0 14px 18px rgba(0,0,0,0.28)); }
   .persona-figure img{ width:100%; display:block; }
-  @keyframes bob{ 0%,100%{ transform:translateY(0); } 50%{ transform:translateY(-2px); } }
+  @keyframes rockGentle{ 0%,100%{ transform:translateY(0) rotate(0deg); } 25%{ transform:translateY(-3px) rotate(-1.4deg); } 50%{ transform:translateY(-6px) rotate(0deg); } 75%{ transform:translateY(-3px) rotate(1.4deg); } }
   .placed-cats{ position:absolute; inset:0; }
 
-  /* sized by height, not width: every cat sticker shares the same canvas height,
-     so scaling by height keeps them visually consistent regardless of each pose's width */
+  /* every cat sticker gets an equal square footprint per context (object-fit:contain
+     centers each pose within it), so cats look consistently sized next to each other
+     regardless of how wide or narrow an individual pose's artwork is */
   .placed-cat{ position:absolute; transform:translate(-50%,-50%); animation:popIn .45s var(--spring-bounce) both; cursor:pointer; touch-action:manipulation; }
-  .placed-cat img{ height:min(18vw, 78px); width:auto; display:block; filter:drop-shadow(0 6px 10px rgba(0,0,0,0.25)); transition:transform .15s var(--spring-snappy); }
+  .placed-cat img{ width:min(18vw, 78px); height:min(18vw, 78px); object-fit:contain; display:block; filter:drop-shadow(0 6px 10px rgba(0,0,0,0.25)); transition:transform .15s var(--spring-snappy); }
   .placed-cat .remove-x{ position:absolute; top:-6px; right:-2px; width:22px; height:22px; border-radius:50%; background:rgba(11,35,46,0.85); color:#fff; font-size:13px; display:flex; align-items:center; justify-content:center; font-weight:800; box-shadow:0 2px 6px rgba(0,0,0,0.3); }
   .placed-cat:active img{ transform:scale(0.93); }
 
@@ -99,7 +100,7 @@
   .cat-tray::-webkit-scrollbar-thumb{ background:rgba(255,255,255,0.25); border-radius:10px; }
 
   .cat-chip{ flex:0 0 auto; min-width:78px; scroll-snap-align:start; display:flex; flex-direction:column; align-items:center; gap:4px; touch-action:none; cursor:grab; user-select:none; transition:opacity .2s, transform .18s var(--spring-snappy); }
-  .cat-chip img{ height:66px; width:auto; display:block; filter:drop-shadow(0 5px 8px rgba(0,0,0,0.3)); transition:transform .18s var(--spring-snappy); }
+  .cat-chip img{ width:66px; height:66px; object-fit:contain; display:block; filter:drop-shadow(0 5px 8px rgba(0,0,0,0.3)); transition:transform .18s var(--spring-snappy); }
   .cat-chip span{ font-size:11px; font-weight:800; color:#fff; text-shadow:0 1px 4px rgba(0,0,0,0.4); }
   .cat-chip:active img{ transform:scale(1.08); }
   .cat-chip.placed{ opacity:0.22; pointer-events:none; }
@@ -107,7 +108,7 @@
   .cat-chip.locked{ opacity:0.3; pointer-events:none; }
 
   .drag-ghost{ position:fixed; pointer-events:none; z-index:500; filter:drop-shadow(0 10px 16px rgba(0,0,0,0.4)); transform:translate(-50%,-50%) scale(1.12); }
-  .drag-ghost img{ height:70px; width:auto; display:block; }
+  .drag-ghost img{ width:70px; height:70px; object-fit:contain; display:block; }
 
   .set-sail-wrap{ padding:6px 20px 18px; display:flex; justify-content:center; }
   .set-sail-wrap .btn{ opacity:0; transform:translateY(10px) scale(0.96); pointer-events:none; transition:opacity .3s var(--spring-smooth), transform .3s var(--spring-bounce); }
@@ -117,13 +118,14 @@
   .journey-wrap{ width:100%; height:100%; display:flex; flex-direction:column; align-items:center; }
   .companion-row{ display:flex; gap:16px; padding-top:14px; min-height:44px; }
   .companion{ opacity:0.55; filter:drop-shadow(0 4px 6px rgba(0,0,0,0.3)) grayscale(0.15); }
-  .companion img{ height:30px; width:auto; display:block; }
+  .companion img{ width:30px; height:30px; object-fit:contain; display:block; }
 
   .cat-stage{ flex:0 0 auto; margin-top:6px; }
-  .cat-stage-img{ height:min(50vw, 210px); width:auto; animation:idleBob 4.2s ease-in-out infinite; filter:drop-shadow(0 12px 16px rgba(0,0,0,0.3)); }
-  .cat-stage-img.pop{ animation:catPop .5s var(--spring-bounce) both, idleBob 4.2s ease-in-out infinite .5s; }
-  @keyframes idleBob{ 0%,100%{ transform:translateY(0); } 50%{ transform:translateY(-3px); } }
+  .cat-stage-img{ width:min(50vw, 210px); height:min(50vw, 210px); object-fit:contain; animation:rockGentle 4.5s var(--spring-smooth) infinite; filter:drop-shadow(0 12px 16px rgba(0,0,0,0.3)); }
+  .cat-stage-img.pop{ animation:catPop .5s var(--spring-bounce) both, rockGentle 4.5s var(--spring-smooth) infinite .5s; }
   @keyframes catPop{ 0%{ opacity:0; transform:scale(0.55) translateY(24px);} 70%{opacity:1; transform:scale(1.07) translateY(-5px);} 100%{opacity:1; transform:scale(1) translateY(0);} }
+
+  .screen-fade{ animation:fadeInUp .35s var(--spring-smooth) both; }
 
   .speech-bubble{ background:#fff; border-radius:18px; padding:16px 18px; max-width:420px; width:calc(100% - 40px); margin:10px auto 0; position:relative; box-shadow:0 10px 24px rgba(6,20,26,0.28); }
   .speech-bubble::before{ content:''; position:absolute; top:-9px; left:50%; transform:translateX(-50%); border-left:9px solid transparent; border-right:9px solid transparent; border-bottom:10px solid #fff; }
@@ -147,6 +149,23 @@
 
   .affirm-box{ text-align:center; max-width:420px; width:calc(100% - 40px); margin:8px auto 0; }
   .affirm-box .heart{ font-size:26px; margin-bottom:4px; }
+
+  /* ---------- travel transition (between cutscenes) ---------- */
+  .transition-wrap{ width:100%; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; position:relative; }
+  .transition-caption{ color:#fff; text-shadow:0 2px 10px rgba(0,0,0,0.4); font-family:'Baloo 2',sans-serif; font-weight:700; font-size:17px; text-align:center; padding:0 30px; margin-bottom:18px; }
+  .glide-figure{ position:relative; width:min(58vw, 250px); opacity:0; filter:drop-shadow(0 14px 18px rgba(0,0,0,0.28)); }
+  .glide-figure img{ width:100%; display:block; }
+  .glide-figure.play{ animation:glide 2.3s var(--spring-smooth) both; }
+  @keyframes glide{
+    0%{ opacity:0; transform:translateX(-34%) translateY(4px) rotate(-3deg); }
+    12%{ opacity:1; }
+    50%{ opacity:1; transform:translateX(0) translateY(-9px) rotate(1.5deg); }
+    88%{ opacity:1; }
+    100%{ opacity:0; transform:translateX(34%) translateY(4px) rotate(-2deg); }
+  }
+  .water-lines{ position:absolute; left:0; right:0; bottom:26%; height:40px; overflow:hidden; opacity:0.32; pointer-events:none; }
+  .water-lines::before{ content:''; position:absolute; top:0; left:0; right:-100px; bottom:0; background-image:repeating-linear-gradient(90deg, rgba(255,255,255,0.55) 0 24px, transparent 24px 70px); animation:waterScroll 1s linear infinite; }
+  @keyframes waterScroll{ from{ transform:translateX(0); } to{ transform:translateX(-94px); } }
 
   /* ---------- review ---------- */
   .review-card{ max-width:480px; }
@@ -219,6 +238,17 @@
       </div>
       <div class="cat-tray" id="catTray"></div>
       <div class="set-sail-wrap"><button class="btn" id="setSailBtn" onclick="App.setSail()">Set sail with these 3 →</button></div>
+    </div>
+  </section>
+
+  <!-- TRANSITION (kayak travels between scenery, before each cutscene) -->
+  <section class="screen" id="screen-transition">
+    <div class="transition-wrap">
+      <div class="transition-caption" id="transitionCaption">Setting off…</div>
+      <div class="glide-figure" id="glideFigure">
+        <img id="glideImg" src="" alt="">
+      </div>
+      <div class="water-lines" aria-hidden="true"></div>
     </div>
   </section>
 
@@ -531,8 +561,25 @@ const App = {
   setSail(){
     if(this.placedCats.length<REQUIRED_CATS) return;
     this.journeyIndex = 0;
-    this.go('journey');
-    this.renderCutscene(0, true);
+    this.goTransition(0, true);
+  },
+
+  /* ---------- travel transition: kayak glides through scenery before each cutscene ---------- */
+  goTransition(index, isFirst){
+    this.setBg(JOURNEY_BG_SEQUENCE[index] || 'calm');
+    const captions = ['Setting off on Day 1…', 'Paddling onward into Day 2…', 'Nearly there — Day 3…'];
+    document.getElementById('transitionCaption').textContent = captions[index] || `Day ${index+1}…`;
+    document.getElementById('glideImg').src = ASSETS['persona_'+(this.persona||'boy')];
+    this.go('transition');
+
+    const fig = document.getElementById('glideFigure');
+    fig.classList.remove('play'); void fig.offsetWidth; fig.classList.add('play');
+
+    clearTimeout(this._transitionTimer);
+    this._transitionTimer = setTimeout(()=>{
+      this.go('journey');
+      this.renderCutscene(index, isFirst);
+    }, 2300);
   },
 
   /* ---------- journey phase ---------- */
@@ -560,8 +607,10 @@ const App = {
     document.getElementById('nudgeBox').classList.remove('show','blocked');
     document.getElementById('journeyNextBtn').textContent = 'Continue';
 
-    document.getElementById('journeyAsk').style.display = 'block';
+    const askEl = document.getElementById('journeyAsk');
+    askEl.style.display = 'block';
     document.getElementById('journeyAffirm').style.display = 'none';
+    askEl.classList.remove('screen-fade'); void askEl.offsetWidth; askEl.classList.add('screen-fade');
     setTimeout(()=>document.getElementById('reflectBox').focus(), isFirst?400:250);
   },
 
@@ -608,13 +657,15 @@ const App = {
 
     document.getElementById('affirmText').textContent = em.affirm;
     document.getElementById('journeyAsk').style.display = 'none';
-    document.getElementById('journeyAffirm').style.display = 'block';
+    const affirmEl = document.getElementById('journeyAffirm');
+    affirmEl.style.display = 'block';
+    affirmEl.classList.remove('screen-fade'); void affirmEl.offsetWidth; affirmEl.classList.add('screen-fade');
   },
 
   continueAfterAffirm(){
     this.journeyIndex++;
     if(this.journeyIndex < this.placedCats.length){
-      this.renderCutscene(this.journeyIndex);
+      this.goTransition(this.journeyIndex);
     } else {
       this.go('review');
     }
