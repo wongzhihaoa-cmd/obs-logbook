@@ -34,7 +34,7 @@
   .bg-layer.active{ opacity:1; }
   .bg-scrim{ position:absolute; inset:0; background:linear-gradient(180deg, rgba(11,35,46,0.15) 0%, rgba(11,35,46,0.05) 40%, rgba(11,35,46,0.55) 100%); pointer-events:none; }
 
-  .screen{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:22px; opacity:0; transform:translateY(10px); pointer-events:none; transition:opacity .32s var(--spring-smooth), transform .32s var(--spring-smooth); }
+  .screen{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:22px; opacity:0; transform:translateY(10px); pointer-events:none; transition:opacity .32s var(--spring-smooth), transform .32s var(--spring-smooth); overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; }
   .screen.active{ opacity:1; transform:translateY(0); pointer-events:auto; }
 
   .card{ background:var(--sand); border-radius:var(--radius); box-shadow:0 20px 50px rgba(6,20,26,0.35), 0 2px 0 rgba(255,255,255,0.5) inset; padding:34px 30px; max-width:460px; width:100%; position:relative; }
@@ -639,6 +639,7 @@ const App = {
       nudgeEl.textContent = "That's a start — but try to put it into real words. Even one sentence about what happened, like \"I felt this when...\", works.";
       nudgeEl.classList.add('show','blocked');
       document.getElementById('journeyNextBtn').textContent = 'Continue';
+      setTimeout(()=>nudgeEl.scrollIntoView({block:'end', behavior:'smooth'}), 50);
       return; // hard block — no bypass
     }
 
@@ -647,8 +648,10 @@ const App = {
       nudgeEl.classList.remove('blocked');
       nudgeEl.textContent = nudge;
       nudgeEl.classList.add('show');
-      document.getElementById('journeyNextBtn').textContent = 'Continue anyway';
+      const nextBtn = document.getElementById('journeyNextBtn');
+      nextBtn.textContent = 'Continue anyway';
       this.nudgeShown = true;
+      setTimeout(()=>nextBtn.scrollIntoView({block:'end', behavior:'smooth'}), 50);
       return;
     }
 
