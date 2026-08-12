@@ -182,27 +182,7 @@
 
   .done-emoji{ font-size:44px; margin-bottom:8px; }
 
-  .btn.danger{ background:transparent; color:var(--coral-deep); box-shadow:none; border:2px solid var(--coral-deep); }
-  .btn.danger-solid{ background:var(--coral-deep); border-color:var(--coral-deep); color:#fff; }
-
-  .teacher-panel-note{ font-size:12.5px; color:var(--ink-soft); margin:0 0 8px; line-height:1.5; }
-  .teacher-panel{ display:none; margin-top:14px; padding-top:14px; border-top:1.5px dashed var(--line); text-align:left; }
-  .teacher-panel.show{ display:block; }
-  #teacherPinError{ display:none; color:var(--coral-deep); font-size:12.5px; margin:-2px 0 10px; }
-  #teacherPinError.show{ display:block; }
-  .teacher-panel-actions{ display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
-
-  .confirm-panel{ display:none; background:#fff5f0; border:2px solid var(--coral-deep); border-radius:12px; padding:14px 16px; margin-bottom:12px; }
-  .confirm-panel.show{ display:block; }
-  .confirm-panel h3{ margin:0 0 6px; font-size:15px; color:var(--coral-deep); }
-  .confirm-panel p{ margin:0 0 10px; font-size:13px; color:var(--ink-soft); line-height:1.5; }
-  .confirm-panel input{ width:100%; max-width:220px; padding:9px 11px; border-radius:9px; border:2px solid var(--line); font-family:'Nunito',sans-serif; font-size:14px; margin-bottom:10px; display:block; }
-  .confirm-panel .confirm-actions{ display:flex; gap:8px; flex-wrap:wrap; }
-
-  #teacherResetNote{ display:none; font-size:12.5px; color:#2f7a3d; font-weight:700; margin:-4px 0 10px; }
-  #teacherResetNote.show{ display:block; }
-
-  .teacher-dashboard-link{ display:inline-block; font-size:12.5px; color:var(--ink-soft); text-decoration:underline; }
+  .teacher-dashboard-link{ display:inline-block; margin-top:14px; font-size:12.5px; color:var(--ink-soft); text-decoration:underline; }
 
   /* ---------- desktop: contain the mobile-first scene in a centered "device" frame ---------- */
   @media (min-width: 760px){
@@ -231,32 +211,7 @@
       <p class="lede">Over the last 3 days on the water, a few feelings followed you around — maybe more than you noticed. Choose three, and bring them with you on one last trip through your logbook.</p>
       <button class="btn full" onclick="App.go('setup')">Start my logbook</button>
 
-      <button class="skip-link" id="teacherToggleBtn" onclick="App.toggleTeacherPanel()">Teacher tools</button>
-
-      <div class="teacher-panel" id="teacherPanel">
-        <p class="teacher-panel-note">Enter the class PIN to export or reset this class's logbooks.</p>
-        <input class="text-input" id="teacherPin" inputmode="numeric" placeholder="PIN" autocomplete="off">
-        <div id="teacherPinError">Incorrect PIN — try again.</div>
-
-        <div class="teacher-panel-actions">
-          <button class="btn ghost small" onclick="App.teacherExportCsv()">⬇ Export CSV</button>
-          <button class="btn danger small" onclick="App.teacherToggleResetConfirm(true)">⚠ Reset class data</button>
-        </div>
-
-        <div class="confirm-panel" id="teacherResetPanel">
-          <h3>Delete all submitted logbooks?</h3>
-          <p>This will permanently remove every submitted response for this class. This cannot be undone.</p>
-          <input id="teacherResetConfirmInput" placeholder="Type DELETE to confirm" autocomplete="off">
-          <div class="confirm-actions">
-            <button class="btn ghost small" onclick="App.teacherToggleResetConfirm(false)">Cancel, keep data</button>
-            <button class="btn danger small" id="teacherResetConfirmBtn" disabled onclick="App.teacherResetData()">Delete all data</button>
-          </div>
-        </div>
-
-        <p id="teacherResetNote"></p>
-
-        <a class="teacher-dashboard-link" href="teacher.html">Open full dashboard →</a>
-      </div>
+      <a class="teacher-dashboard-link" href="teacher.html">Teacher view →</a>
     </div>
   </section>
 
@@ -460,10 +415,11 @@ function isLowEffort(raw){
 }
 
 /* ========================= STATE / APP ========================= */
+const RESPONSES_KEY = 'kayakLogbookResponses';
+
 const App = {
   screen:'intro', persona:null, pseudonym:'', sessionId:null,
   placedCats:[], journeyIndex:0, nudgeShown:false, currentBgMood:'calm',
-  responsesCache:null, lastSaveError:null,
 
   init(){
     this.sessionId = 'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
@@ -477,92 +433,6 @@ const App = {
     document.getElementById('reflectBox').addEventListener('input', ()=>this.onReflectInput());
     this.go('intro');
     this.setupDrag();
-    document.getElementById('teacherResetConfirmInput').addEventListener('input', ()=>this.teacherArmResetButton());
-  },
-
-  /* ---------- teacher tools (on intro screen) ---------- */
-  toggleTeacherPanel(){
-    document.getElementById('teacherPanel').classList.toggle('show');
-    document.getElementById('teacherPinError').classList.remove('show');
-  },
-
-  async teacherExportCsv(){
-    const pin = document.getElementById('teacherPin').value.trim();
-    const errEl = document.getElementById('teacherPinError');
-    errEl.classList.remove('show');
-    if(!pin) return;
-    try{
-      const res = await fetch('/.netlify/functions/list-responses', {
-        headers: { 'x-teacher-pin': pin }
-      });
-      if(!res.ok){
-        if(res.status === 401){ errEl.classList.add('show'); return; }
-        throw new Error('status ' + res.status);
-      }
-      const data = await res.json();
-      const items = data.items || [];
-      if(!items.length){ errEl.textContent = 'No logbooks to export yet.'; errEl.classList.add('show'); return; }
-      let rows = [['pseudonym','persona','complete','updatedAt','emotion','reason']];
-      items.forEach(it=>{
-        (it.emotions||[]).forEach(e=>{
-          rows.push([it.pseudonym, it.persona, it.complete, it.updatedAt, e.label, (e.reason||'').replace(/\n/g,' ').replace(/"/g,'""')]);
-        });
-      });
-      const csv = rows.map(r=>r.map(v=>`"${String(v??'')}"`).join(',')).join('\n');
-      const blob = new Blob([csv], {type:'text/csv'});
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'kayak_logbook_responses.csv';
-      a.click();
-    }catch(err){
-      console.error('export failed', err);
-      errEl.textContent = 'Could not export — try again.';
-      errEl.classList.add('show');
-    }
-  },
-
-  teacherToggleResetConfirm(show){
-    document.getElementById('teacherResetPanel').classList.toggle('show', show);
-    document.getElementById('teacherResetNote').classList.remove('show');
-    document.getElementById('teacherResetConfirmInput').value = '';
-    this.teacherArmResetButton();
-  },
-
-  teacherArmResetButton(){
-    const armed = document.getElementById('teacherResetConfirmInput').value.trim() === 'DELETE';
-    const btn = document.getElementById('teacherResetConfirmBtn');
-    btn.disabled = !armed;
-    btn.classList.toggle('danger-solid', armed);
-  },
-
-  async teacherResetData(){
-    const btn = document.getElementById('teacherResetConfirmBtn');
-    if(btn.disabled) return;
-    const pin = document.getElementById('teacherPin').value.trim();
-    const errEl = document.getElementById('teacherPinError');
-    errEl.classList.remove('show');
-    if(!pin) return;
-    btn.disabled = true;
-    try{
-      const res = await fetch('/.netlify/functions/reset-responses', {
-        method: 'POST',
-        headers: { 'x-teacher-pin': pin }
-      });
-      if(!res.ok){
-        if(res.status === 401){ errEl.classList.add('show'); this.teacherArmResetButton(); return; }
-        throw new Error('status ' + res.status);
-      }
-      const result = await res.json();
-      this.teacherToggleResetConfirm(false);
-      const note = document.getElementById('teacherResetNote');
-      note.textContent = `All class data cleared (${result.deleted || 0} logbook${result.deleted===1?'':'s'} deleted).`;
-      note.classList.add('show');
-    }catch(err){
-      console.error('reset failed', err);
-      this.teacherArmResetButton();
-      errEl.textContent = 'Could not reset data — try again.';
-      errEl.classList.add('show');
-    }
   },
 
   go(screen){
@@ -865,73 +735,39 @@ const App = {
   },
   escapeHtml(s){ const d=document.createElement('div'); d.textContent=s; return d.innerHTML; },
 
-  async saveProgress(){
-    await this.postResponse(false);
+  saveProgress(){
+    this.saveResponse(false);
   },
-  async submitFinal(){
+  submitFinal(){
     const btn = document.getElementById('submitFinalBtn');
     const errEl = document.getElementById('submitError');
     errEl.classList.remove('show');
-    btn.disabled = true;
-    btn.textContent = 'Submitting…';
 
-    let ok = await this.postResponse(true);
-    if(!ok){
-      // one retry — flaky network on a boat launch site is common
-      await new Promise(r=>setTimeout(r,800));
-      ok = await this.postResponse(true);
-    }
-
-    if(ok){
+    if(this.saveResponse(true)){
       this.go('done');
       return;
     }
 
     btn.disabled = false;
     btn.textContent = 'Try submitting again';
-    errEl.textContent = "Couldn't save your logbook — check your connection and try again.";
-    if(this.lastSaveError){
-      const detail = document.createElement('div');
-      detail.className = 'nudge-detail';
-      detail.textContent = 'Show your teacher: '+this.lastSaveError;
-      errEl.appendChild(detail);
-    }
+    errEl.textContent = "Couldn't save your logbook on this device — try again.";
     errEl.classList.add('show');
     setTimeout(()=>errEl.scrollIntoView({block:'end', behavior:'smooth'}), 50);
   },
-  async postResponse(complete){
-    // Remember why the last attempt failed, so the review screen can show the
-    // teacher something more actionable than "it didn't work" — a 404 (functions
-    // not deployed) and a 500 (storage misconfigured) look identical otherwise.
-    this.lastSaveError = null;
+  saveResponse(complete){
     try{
-      const res = await fetch('/.netlify/functions/save-response', {
-        method:'POST',
-        headers:{'Content-Type':'application/json'},
-        body: JSON.stringify({
-          sessionId: this.sessionId,
-          pseudonym: this.pseudonym,
-          persona: this.persona,
-          emotions: this.placedCats,
-          complete
-        })
-      });
-      if(!res.ok){
-        let detail = 'error '+res.status;
-        try{
-          const b = await res.json();
-          if(b && b.error) detail += ' — '+b.error;
-          if(b && b.detail) detail += ' ('+b.detail+')';
-        }catch(_){}
-        this.lastSaveError = detail;
-        throw new Error('save failed: '+res.status);
-      }
+      const store = JSON.parse(localStorage.getItem(RESPONSES_KEY) || '{}');
+      store[this.sessionId] = {
+        pseudonym: this.pseudonym.trim().slice(0,60),
+        persona: this.persona || '',
+        emotions: this.placedCats.map(c=>({ id:c.id, label:c.label, reason:c.reason||'' })),
+        complete: Boolean(complete),
+        updatedAt: new Date().toISOString()
+      };
+      localStorage.setItem(RESPONSES_KEY, JSON.stringify(store));
       return true;
     }catch(err){
-      if(!this.lastSaveError){
-        this.lastSaveError = 'could not reach the server';
-      }
-      console.error('save failed', err);
+      console.error('local save failed', err);
       return false;
     }
   }
