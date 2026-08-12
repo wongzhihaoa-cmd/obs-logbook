@@ -2,6 +2,22 @@ import { getStore } from '@netlify/blobs';
 
 const STORE_NAME = process.env.BLOB_STORE_NAME || 'kayak-logbook-v2';
 
+// Netlify is supposed to inject Blobs credentials into every function's runtime
+// automatically. On some deploys that injection never happens (a known Netlify
+// issue on some sites — see answers.netlify.com/t/missingblobsenvironmenterror-on-fresh-sites),
+// and getStore() throws "The environment has not been configured to use Netlify
+// Blobs" on every call. When BLOB_SITE_ID/BLOB_TOKEN are set (Project ID +
+// a personal access token, added as env vars), pass them explicitly to route
+// around the broken auto-detection.
+function getStoreConfig() {
+  const config = { name: STORE_NAME };
+  if (process.env.BLOB_SITE_ID && process.env.BLOB_TOKEN) {
+    config.siteID = process.env.BLOB_SITE_ID;
+    config.token = process.env.BLOB_TOKEN;
+  }
+  return config;
+}
+
 function json(statusCode, payload) {
   return {
     statusCode,
@@ -66,7 +82,7 @@ export const handler = async (event) => {
   };
 
   try {
-    const store = getStore(STORE_NAME);
+    const store = getStore(getStoreConfig());
 
     const cleanedSessionId = String(sessionId)
       .replace(/[^a-zA-Z0-9_-]/g, '')

@@ -2,6 +2,18 @@ import { getStore } from '@netlify/blobs';
 
 const STORE_NAME = process.env.BLOB_STORE_NAME || 'kayak-logbook-v2';
 
+// See save-response.js — some Netlify deploys never get Blobs credentials
+// auto-injected into the function runtime. Fall back to explicit credentials
+// when BLOB_SITE_ID/BLOB_TOKEN are set.
+function getStoreConfig() {
+  const config = { name: STORE_NAME };
+  if (process.env.BLOB_SITE_ID && process.env.BLOB_TOKEN) {
+    config.siteID = process.env.BLOB_SITE_ID;
+    config.token = process.env.BLOB_TOKEN;
+  }
+  return config;
+}
+
 function json(statusCode, payload) {
   return {
     statusCode,
@@ -42,7 +54,7 @@ export const handler = async (event) => {
     // Eventual (default) consistency on purpose — see save-response.js.
     // `consistency: 'strong'` throws BlobsConsistencyError on any Netlify runtime
     // that doesn't expose an `uncachedEdgeURL`, which silently broke this dashboard.
-    const store = getStore({ name: STORE_NAME });
+    const store = getStore(getStoreConfig());
     const { blobs } = await store.list({ prefix: 'resp_' });
 
     const items = [];
