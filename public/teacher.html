@@ -138,26 +138,44 @@ let PIN = '';
 let DATA = null;
 
 async function unlock(){
-  const pin = document.getElementById('pinInput').value.trim();
-  if(!pin) return;
-  PIN = pin;
-  const result = await loadData();
+  const input = document.getElementById('pinInput');
+  const button = document.querySelector('#gate .btn');
   const errEl = document.getElementById('gateError');
-  if(result.status === 'ok'){
-    errEl.style.display = 'none';
-    document.getElementById('gate').style.display = 'none';
-    document.getElementById('dash').style.display = 'block';
-  } else {
+  const pin = input.value.trim();
+
+  if(!pin) {
+    errEl.textContent = 'Enter the class PIN first.';
+    errEl.style.display = 'block';
+    input.focus();
+    return;
+  }
+
+  PIN = pin;
+  button.disabled = true;
+  button.textContent = 'Checking…';
+  errEl.style.display = 'none';
+
+  try {
+    const result = await loadData();
+    if(result.status === 'ok'){
+      document.getElementById('gate').style.display = 'none';
+      document.getElementById('dash').style.display = 'block';
+      return;
+    }
+
     errEl.textContent = result.status === 'unauthorized'
       ? 'Incorrect PIN — try again.'
       : (result.message || 'Something went wrong — try again.');
     errEl.style.display = 'block';
+  } finally {
+    button.disabled = false;
+    button.textContent = 'Unlock';
   }
 }
 
 async function loadData(){
   try{
-    const res = await fetch('/.netlify/functions/list-responses?pin=' + encodeURIComponent(PIN), {
+    const res = await fetch('/.netlify/functions/list-responses', {
       headers: { 'x-teacher-pin': PIN }
     });
     if(!res.ok){
