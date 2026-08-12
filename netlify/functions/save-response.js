@@ -1,7 +1,3 @@
-import { getStore } from '@netlify/blobs';
-
-const STORE_NAME = process.env.BLOB_STORE_NAME || 'kayak-logbook-v2';
-
 function json(statusCode, payload) {
   return {
     statusCode,
@@ -17,6 +13,15 @@ export const handler = async (event) => {
   // Only allow POST
   if (event.httpMethod !== 'POST') {
     return json(405, { error: 'Method not allowed' });
+  }
+
+  const sheetsWebAppUrl = process.env.SHEETS_WEBAPP_URL;
+  const sheetsSharedSecret = process.env.SHEETS_SHARED_SECRET;
+
+  if (!sheetsWebAppUrl || !sheetsSharedSecret) {
+    return json(500, {
+      error: 'SHEETS_WEBAPP_URL / SHEETS_SHARED_SECRET are not configured in Netlify environment variables.'
+    });
   }
 
   // Parse request body
@@ -48,6 +53,16 @@ export const handler = async (event) => {
     });
   }
 
+  const cleanedSessionId = String(sessionId)
+    .replace(/[^a-zA-Z0-9_-]/g, '')
+    .slice(0, 80);
+
+  if (!cleanedSessionId) {
+    return json(400, {
+      error: 'Invalid sessionId'
+    });
+  }
+
   // Keep only the data we actually need
   const safeEmotions = Array.isArray(emotions)
     ? emotions.slice(0, 3).map((e) => ({
@@ -58,6 +73,7 @@ export const handler = async (event) => {
     : [];
 
   const payload = {
+    sessionId: cleanedSessionId,
     pseudonym: String(pseudonym).trim().slice(0, 60),
     persona: String(persona || '').slice(0, 20),
     emotions: safeEmotions,
@@ -66,34 +82,29 @@ export const handler = async (event) => {
   };
 
   try {
-    const store = getStore(STORE_NAME);
+    const res = await fetch(sheetsWebAppUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        secret: sheetsSharedSecret,
+        action: 'save',
+        payload
+      })
+    });
 
-    const cleanedSessionId = String(sessionId)
-      .replace(/[^a-zA-Z0-9_-]/g, '')
-      .slice(0, 80);
+    const result = await res.json();
 
-    if (!cleanedSessionId) {
-      return json(400, {
-        error: 'Invalid sessionId'
-      });
+    if (!result.ok) {
+      throw new Error(result.error || 'Sheet did not confirm the save.');
     }
 
-    const key = `resp_${cleanedSessionId}`;
-
-    await store.setJSON(key, payload);
-
-    return json(200, {
-      ok: true
-    });
+    return json(200, { ok: true });
 
   } catch (err) {
     console.error('save-response failed:', err);
 
     return json(500, {
-      error: 'Could not save response.',
-      detail: err instanceof Error
-        ? err.message
-        : String(err)
+      error: 'Could not save response.'
     });
   }
 };

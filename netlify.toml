@@ -1,10 +1,6 @@
 [build]
   publish = "public"
   functions = "netlify/functions"
-  # There is no site to compile — this only guarantees @netlify/blobs is present
-  # in node_modules before the functions are bundled. Without it the bundle can
-  # ship without its one dependency, and every function call fails at runtime.
-  command = "npm install"
 
 [[headers]]
   for = "/*"

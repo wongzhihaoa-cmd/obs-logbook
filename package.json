@@ -1,8 +1,5 @@
 {
   "name": "kayak-logbook",
   "private": true,
-  "type": "module",
-  "dependencies": {
-    "@netlify/blobs": "^10.7.0"
-  }
+  "type": "module"
 }
