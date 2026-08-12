@@ -145,6 +145,7 @@
   .nudge-box{ display:none; margin-top:8px; padding:12px 14px; border-radius:12px; background:#fff2e9; border:1.5px solid #ffd2b8; font-size:14px; color:var(--coral-deep); animation:fadeInUp .25s var(--spring-smooth) both; }
   .nudge-box.show{ display:block; }
   .nudge-box.blocked{ background:#fff8e6; border-color:var(--amber); color:#8a5f00; font-weight:700; }
+  .nudge-detail{ margin-top:6px; font-size:12px; opacity:0.75; font-weight:600; word-break:break-word; }
   @keyframes fadeInUp{ from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);} }
 
   .journey-actions{ margin-top:14px; }
@@ -460,7 +461,7 @@ function isLowEffort(raw){
 const App = {
   screen:'intro', persona:null, pseudonym:'', sessionId:null,
   placedCats:[], journeyIndex:0, nudgeShown:false, currentBgMood:'calm',
-  responsesCache:null,
+  responsesCache:null, lastSaveError:null,
 
   init(){
     this.sessionId = 'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
@@ -879,10 +880,20 @@ const App = {
     btn.disabled = false;
     btn.textContent = 'Try submitting again';
     errEl.textContent = "Couldn't save your logbook — check your connection and try again.";
+    if(this.lastSaveError){
+      const detail = document.createElement('div');
+      detail.className = 'nudge-detail';
+      detail.textContent = 'Show your teacher: '+this.lastSaveError;
+      errEl.appendChild(detail);
+    }
     errEl.classList.add('show');
     setTimeout(()=>errEl.scrollIntoView({block:'end', behavior:'smooth'}), 50);
   },
   async postResponse(complete){
+    // Remember why the last attempt failed, so the review screen can show the
+    // teacher something more actionable than "it didn't work" — a 404 (functions
+    // not deployed) and a 500 (storage misconfigured) look identical otherwise.
+    this.lastSaveError = null;
     try{
       const res = await fetch('/.netlify/functions/save-response', {
         method:'POST',
@@ -895,9 +906,17 @@ const App = {
           complete
         })
       });
-      if(!res.ok) throw new Error('save failed: '+res.status);
+      if(!res.ok){
+        let detail = 'error '+res.status;
+        try{ const b = await res.json(); if(b && b.error) detail += ' — '+b.error; }catch(_){}
+        this.lastSaveError = detail;
+        throw new Error('save failed: '+res.status);
+      }
       return true;
     }catch(err){
+      if(!this.lastSaveError){
+        this.lastSaveError = 'could not reach the server';
+      }
       console.error('save failed', err);
       return false;
     }
