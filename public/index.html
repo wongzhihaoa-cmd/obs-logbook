@@ -34,7 +34,9 @@
   .bg-layer.active{ opacity:1; }
   .bg-scrim{ position:absolute; inset:0; background:linear-gradient(180deg, rgba(11,35,46,0.15) 0%, rgba(11,35,46,0.05) 40%, rgba(11,35,46,0.55) 100%); pointer-events:none; }
 
-  .screen{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:22px; opacity:0; transform:translateY(10px); pointer-events:none; transition:opacity .32s var(--spring-smooth), transform .32s var(--spring-smooth); overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; }
+  .screen{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:22px; opacity:0; transform:translateY(10px); pointer-events:none; transition:opacity .42s var(--spring-smooth), transform .42s var(--spring-smooth); overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; z-index:1; }
+  .screen.active{ z-index:2; }
+  #screen-transition.active{ z-index:10; }
   .screen.active{ opacity:1; transform:translateY(0); pointer-events:auto; }
 
   .card{ background:var(--sand); border-radius:var(--radius); box-shadow:0 20px 50px rgba(6,20,26,0.35), 0 2px 0 rgba(255,255,255,0.5) inset; padding:34px 30px; max-width:460px; width:100%; position:relative; }
@@ -156,9 +158,9 @@
   /* ---------- travel transition (between cutscenes) ---------- */
   .transition-wrap{ width:100%; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; position:relative; }
   .transition-caption{ color:#fff; text-shadow:0 2px 10px rgba(0,0,0,0.4); font-family:'Baloo 2',sans-serif; font-weight:700; font-size:17px; text-align:center; padding:0 30px; margin-bottom:18px; }
-  .glide-figure{ position:relative; width:min(58vw, 250px); opacity:0; filter:drop-shadow(0 14px 18px rgba(0,0,0,0.28)); }
+  .glide-figure{ position:relative; width:min(58vw, 250px); opacity:0; filter:drop-shadow(0 14px 18px rgba(0,0,0,0.28)); will-change:transform,opacity; }
   .glide-figure img{ width:100%; display:block; }
-  .glide-figure.play{ animation:glide 2.3s var(--spring-smooth) both; }
+  .glide-figure.play{ animation:glide 2.35s linear both; }
   @keyframes glide{
     0%{ opacity:0; transform:translateX(-34%) translateY(4px) rotate(-3deg); }
     12%{ opacity:1; }
@@ -490,7 +492,7 @@ const App = {
     errEl.classList.remove('show');
     if(!pin) return;
     try{
-      const res = await fetch('/.netlify/functions/list-responses?pin=' + encodeURIComponent(pin), {
+      const res = await fetch('/.netlify/functions/list-responses', {
         headers: { 'x-teacher-pin': pin }
       });
       if(!res.ok){
@@ -738,18 +740,26 @@ const App = {
   goTransition(index, isFirst){
     this.setBg(JOURNEY_BG_SEQUENCE[index] || 'calm');
     const captions = ['Setting off on Day 1…', 'Paddling onward into Day 2…', 'Nearly there — Day 3…'];
-    document.getElementById('transitionCaption').textContent = captions[index] || `Day ${index+1}…`;
-    document.getElementById('glideImg').src = ASSETS['persona_'+(this.persona||'boy')];
+    const caption = document.getElementById('transitionCaption');
+    const glideImg = document.getElementById('glideImg');
+    const fig = document.getElementById('glideFigure');
+
+    caption.textContent = captions[index] || `Day ${index+1}…`;
+    glideImg.src = ASSETS['persona_'+(this.persona||'boy')];
+
     this.go('transition');
 
-    const fig = document.getElementById('glideFigure');
-    fig.classList.remove('play'); void fig.offsetWidth; fig.classList.add('play');
+    fig.classList.remove('play');
+    void fig.offsetWidth;
+    requestAnimationFrame(()=>fig.classList.add('play'));
 
     clearTimeout(this._transitionTimer);
     this._transitionTimer = setTimeout(()=>{
+      // The glide animation now finishes off-screen without fading itself out.
+      // The screen cross-fade then hands off smoothly to the next scene.
       this.go('journey');
       this.renderCutscene(index, isFirst);
-    }, 2300);
+    }, 2050);
   },
 
   /* ---------- journey phase ---------- */
