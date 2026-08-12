@@ -39,13 +39,15 @@ export const handler = async (event) => {
 
   try {
     // v2 store name avoids namespace problems with older @netlify/blobs stores.
-    // Strong reads make the dashboard immediately reflect the latest write/reset.
-    const store = getStore({ name: STORE_NAME, consistency: 'strong' });
+    // Eventual (default) consistency on purpose — see save-response.js.
+    // `consistency: 'strong'` throws BlobsConsistencyError on any Netlify runtime
+    // that doesn't expose an `uncachedEdgeURL`, which silently broke this dashboard.
+    const store = getStore({ name: STORE_NAME });
     const { blobs } = await store.list({ prefix: 'resp_' });
 
     const items = [];
     for (const blob of blobs) {
-      const value = await store.get(blob.key, { type: 'json', consistency: 'strong' });
+      const value = await store.get(blob.key, { type: 'json' });
       if (value) items.push(value);
     }
 

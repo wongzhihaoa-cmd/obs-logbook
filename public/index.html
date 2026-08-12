@@ -918,7 +918,11 @@ const App = {
       });
       if(!res.ok){
         let detail = 'error '+res.status;
-        try{ const b = await res.json(); if(b && b.error) detail += ' — '+b.error; }catch(_){}
+        try{
+          const b = await res.json();
+          if(b && b.error) detail += ' — '+b.error;
+          if(b && b.detail) detail += ' ('+b.detail+')';
+        }catch(_){}
         this.lastSaveError = detail;
         throw new Error('save failed: '+res.status);
       }
