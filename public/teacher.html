@@ -141,12 +141,17 @@ async function unlock(){
   const pin = document.getElementById('pinInput').value.trim();
   if(!pin) return;
   PIN = pin;
-  const ok = await loadData();
-  if(ok){
+  const result = await loadData();
+  const errEl = document.getElementById('gateError');
+  if(result.status === 'ok'){
+    errEl.style.display = 'none';
     document.getElementById('gate').style.display = 'none';
     document.getElementById('dash').style.display = 'block';
   } else {
-    document.getElementById('gateError').style.display = 'block';
+    errEl.textContent = result.status === 'unauthorized'
+      ? 'Incorrect PIN — try again.'
+      : (result.message || 'Something went wrong — try again.');
+    errEl.style.display = 'block';
   }
 }
 
@@ -156,18 +161,24 @@ async function loadData(){
       headers: { 'x-teacher-pin': PIN }
     });
     if(!res.ok){
-      if(res.status === 401) return false;
-      throw new Error('status ' + res.status);
+      if(res.status === 401) return { status:'unauthorized' };
+      let message = 'Server error (status ' + res.status + ') — is TEACHER_PIN configured?';
+      try{ const body = await res.json(); if(body && body.error) message = body.error; }catch(_){}
+      return { status:'error', message };
     }
     DATA = await res.json();
     renderStats();
     renderChart();
     renderList();
-    return true;
+    return { status:'ok' };
   }catch(err){
     console.error(err);
-    document.getElementById('respList').innerHTML = '<p class="empty-note">Could not load responses. Try refresh.</p>';
-    return document.getElementById('dash').style.display === 'block'; // don't re-lock on a transient refresh failure
+    if(document.getElementById('dash').style.display === 'block'){
+      // don't re-lock on a transient refresh failure
+      document.getElementById('respList').innerHTML = '<p class="empty-note">Could not load responses. Try refresh.</p>';
+      return { status:'ok' };
+    }
+    return { status:'error', message:'Could not reach the server — try again.' };
   }
 }
 
