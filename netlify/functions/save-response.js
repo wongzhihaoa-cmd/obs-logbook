@@ -14,26 +14,41 @@ function json(statusCode, payload) {
 }
 
 export const handler = async (event) => {
-  if (event.httpMethod !== 'POST') return json(405, { error: 'Method not allowed' });
+  // Only allow POST
+  if (event.httpMethod !== 'POST') {
+    return json(405, { error: 'Method not allowed' });
+  }
 
+  // Parse request body
   let body;
+
   try {
     body = JSON.parse(event.body || '{}');
   } catch {
     return json(400, { error: 'Invalid JSON' });
   }
 
-  const { sessionId, pseudonym, persona, emotions, complete } = body;
+  const {
+    sessionId,
+    pseudonym,
+    persona,
+    emotions,
+    complete
+  } = body;
 
+  // Basic validation
   if (
     !sessionId ||
     typeof sessionId !== 'string' ||
     typeof pseudonym !== 'string' ||
     !pseudonym.trim()
   ) {
-    return json(400, { error: 'Missing sessionId or pseudonym' });
+    return json(400, {
+      error: 'Missing sessionId or pseudonym'
+    });
   }
 
+  // Keep only the data we actually need
   const safeEmotions = Array.isArray(emotions)
     ? emotions.slice(0, 3).map((e) => ({
         id: String(e?.id || '').slice(0, 30),
@@ -52,21 +67,33 @@ export const handler = async (event) => {
 
   try {
     const store = getStore(STORE_NAME);
+
     const cleanedSessionId = String(sessionId)
       .replace(/[^a-zA-Z0-9_-]/g, '')
       .slice(0, 80);
 
     if (!cleanedSessionId) {
-      return json(400, { error: 'Invalid sessionId' });
+      return json(400, {
+        error: 'Invalid sessionId'
+      });
     }
 
-    await store.setJSON(`resp_${cleanedSessionId}`, payload);
-    return json(200, { ok: true });
+    const key = `resp_${cleanedSessionId}`;
+
+    await store.setJSON(key, payload);
+
+    return json(200, {
+      ok: true
+    });
+
   } catch (err) {
     console.error('save-response failed:', err);
+
     return json(500, {
       error: 'Could not save response.',
-      detail: err instanceof Error ? err.message : String(err)
+      detail: err instanceof Error
+        ? err.message
+        : String(err)
     });
   }
 };
