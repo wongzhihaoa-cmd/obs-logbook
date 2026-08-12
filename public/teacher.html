@@ -35,6 +35,7 @@
   .status-pill{ font-size:11px; font-weight:800; padding:3px 9px; border-radius:999px; text-transform:uppercase; letter-spacing:0.4px; }
   .status-pill.complete{ background:#e4f3e6; color:#2f7a3d; }
   .status-pill.partial{ background:#fff2e2; color:#a8631a; }
+  .status-pill.needs-followup{ background:#fff8e6; color:#8a5f00; border:1px solid #ffd2b8; }
   .em-line{ display:flex; gap:8px; padding:6px 0; border-top:1px solid var(--line); }
   .em-line:first-of-type{ border-top:none; }
   .em-line img{ width:26px; height:26px; object-fit:contain; flex:0 0 auto; }
@@ -69,7 +70,17 @@
 
 <script>
 const RESPONSES_KEY = 'kayakLogbookResponses';
+const WORD_THRESHOLD = 12; // mirrors index.html's nudge threshold
 let DATA = null;
+
+function needsFollowup(item){
+  if(!item.complete) return false;
+  return (item.emotions||[]).some(e=>{
+    const text = (e.reason||'').trim();
+    const words = text.length ? text.split(/\s+/).filter(Boolean).length : 0;
+    return e.bypassedNudge || words < WORD_THRESHOLD;
+  });
+}
 
 function loadData(){
   try{
@@ -89,6 +100,7 @@ function renderList(){
   const filter = (document.getElementById('searchBox').value || '').toLowerCase();
   let items = (DATA.items || []).slice().sort((a,b)=>(a.pseudonym||'').localeCompare(b.pseudonym||''));
   if(filter) items = items.filter(it => (it.pseudonym||'').toLowerCase().includes(filter));
+  items.sort((a,b)=>Number(needsFollowup(b))-Number(needsFollowup(a)));
 
   if(items.length===0){ el.innerHTML = '<p class="empty-note">No logbooks submitted on this device yet.</p>'; return; }
 
@@ -98,6 +110,7 @@ function renderList(){
         <span class="who">${escapeHtml(it.pseudonym||'—')}</span>
         <span class="meta">
           <span class="status-pill ${it.complete?'complete':'partial'}">${it.complete?'Submitted':'In progress'}</span>
+          ${needsFollowup(it) ? '<span class="status-pill needs-followup">Needs a check-in</span>' : ''}
           &nbsp;${it.persona||''} · ${it.updatedAt ? new Date(it.updatedAt).toLocaleString() : ''}
         </span>
       </div>

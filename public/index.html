@@ -25,10 +25,10 @@
     --radius: 18px;
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color: transparent;}
-  html,body{margin:0; padding:0; height:100%; overflow:hidden; overscroll-behavior:none;}
+  html,body{margin:0; padding:0; height:100%; height:100dvh; overflow:hidden; overscroll-behavior:none;}
   body{ font-family:'Nunito', sans-serif; color:var(--ink); background:var(--navy-deep); position:relative; }
   h1,h2,h3,.display{ font-family:'Baloo 2', sans-serif; font-weight:700; letter-spacing:0.2px; }
-  #app{ position:relative; width:100%; height:100%; overflow:hidden; }
+  #app{ position:relative; width:100%; height:100%; height:100dvh; overflow:hidden; }
 
   .bg-layer{ position:absolute; inset:0; background-size:cover; background-position:center; transition:opacity 1.1s var(--spring-smooth); opacity:0; }
   .bg-layer.active{ opacity:1; }
@@ -103,7 +103,7 @@
   .cat-tray::-webkit-scrollbar{ height:5px; }
   .cat-tray::-webkit-scrollbar-thumb{ background:rgba(255,255,255,0.25); border-radius:10px; }
 
-  .cat-chip{ flex:0 0 auto; min-width:78px; scroll-snap-align:start; display:flex; flex-direction:column; align-items:center; gap:4px; touch-action:none; cursor:grab; user-select:none; transition:opacity .2s, transform .18s var(--spring-snappy); }
+  .cat-chip{ flex:0 0 auto; min-width:78px; scroll-snap-align:start; display:flex; flex-direction:column; align-items:center; gap:4px; touch-action:pan-x; cursor:grab; user-select:none; transition:opacity .2s, transform .18s var(--spring-snappy); }
   .cat-chip img{ width:66px; height:66px; object-fit:contain; display:block; filter:drop-shadow(0 5px 8px rgba(0,0,0,0.3)); transition:transform .18s var(--spring-snappy); }
   .cat-chip span{ font-size:11px; font-weight:800; color:#fff; text-shadow:0 1px 4px rgba(0,0,0,0.4); }
   .cat-chip:active img{ transform:scale(1.08); }
@@ -142,6 +142,10 @@
   textarea.reflect-box:focus{ border-color:var(--coral); }
   textarea.reflect-box.flagged{ border-color:var(--amber); }
 
+  .chip-row{ display:flex; flex-wrap:wrap; gap:7px; margin:0 0 10px; }
+  .chip-btn{ font-family:'Nunito',sans-serif; font-size:12.5px; font-weight:700; border:1.5px solid var(--line); background:#fff; color:var(--navy); border-radius:999px; padding:6px 13px; cursor:pointer; transition:transform .12s var(--spring-snappy), border-color .15s, background .15s; }
+  .chip-btn:active{ transform:scale(0.94); background:#fff2e9; border-color:var(--coral); }
+
   .word-row{ display:flex; justify-content:space-between; align-items:center; margin:8px 2px 4px; font-size:12.5px; color:var(--ink-soft); }
 
   .nudge-box{ display:none; margin-top:8px; padding:12px 14px; border-radius:12px; background:#fff2e9; border:1.5px solid #ffd2b8; font-size:14px; color:var(--coral-deep); animation:fadeInUp .25s var(--spring-smooth) both; }
@@ -150,7 +154,7 @@
   .nudge-detail{ margin-top:6px; font-size:12px; opacity:0.75; font-weight:600; word-break:break-word; }
   @keyframes fadeInUp{ from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);} }
 
-  .journey-actions{ margin-top:14px; }
+  .journey-actions{ margin-top:14px; padding-bottom:max(14px, env(safe-area-inset-bottom) + 10px); }
 
   .affirm-box{ text-align:center; max-width:420px; width:calc(100% - 40px); margin:8px auto 0; }
   .affirm-box .heart{ font-size:26px; margin-bottom:4px; }
@@ -280,6 +284,7 @@
           <p class="speech-prompt" id="journeyPrompt"></p>
         </div>
         <div class="journey-form">
+          <div class="chip-row" id="chipRow"></div>
           <textarea class="reflect-box" id="reflectBox" placeholder="Type here — a moment, a place, a person, anything that comes to mind..."></textarea>
           <div class="word-row"><span id="wordCount">0 words</span></div>
           <div class="nudge-box" id="nudgeBox"></div>
@@ -331,56 +336,70 @@ const WORD_THRESHOLD = 12;
 // regardless of which emotions a student happens to pick.
 const JOURNEY_BG_SEQUENCE = ['calm','stormy','overcast'];
 
+// General phrases offered alongside every emotion's specific chips — tap to insert into
+// the reflection box, so a tired student can compose an answer without typing every word.
+const GENERAL_CHIPS = ["the instructor said...","my teammate","the campsite","the water","when we were paddling"];
+
 const EMOTIONS = [
   { id:'joy', label:'Joy', mood:'calm',
     speak:"Hey, it's Joy! I stuck with you the whole trip.",
     prompt:"Why did you bring me along? What moment brought this feeling?",
     nudges:["Was it something you did, or something that happened around you?","What made that moment stand out from the rest of the trip?"],
+    chips:["when we reached the shore","during a game","cheering for someone"],
     affirm:"Thanks for telling me. Feeling joy out there is worth noticing and holding onto." },
   { id:'sadness', label:'Sadness', mood:'overcast',
     speak:"Hi... it's Sadness. I was there too, even in the small moments.",
     prompt:"Why did you bring me along? What happened that made you feel this way?",
     nudges:["Where were you when it hit hardest?","Was there anything — or anyone — that helped?"],
+    chips:["leaving something behind","missing home","saying goodbye"],
     affirm:"Thanks for telling me. It's okay to feel sad out there — that doesn't mean anything went wrong." },
   { id:'anger', label:'Anger', mood:'stormy',
     speak:"It's Anger here. Something got under your skin, didn't it?",
     prompt:"Why did you bring me along? What was the exact thing that set this off?",
     nudges:["Was it something within your control, or not?","How did you handle it in the moment?"],
+    chips:["the argument","getting blamed","not being listened to"],
     affirm:"Thanks for telling me. Anger is a normal reaction when something feels unfair or hard." },
   { id:'disgust', label:'Disgust', mood:'calm',
     speak:"Disgust here. Something about this trip really didn't sit right with you.",
     prompt:"Why did you bring me along? What happened that you really didn't like?",
     nudges:["Was it something physical — food, weather, gear — or something someone did?","How did you react in the moment?"],
+    chips:["the food","the smell","the weather"],
     affirm:"Thanks for telling me. It's okay to dislike something, even out on an expedition like this." },
   { id:'fear', label:'Fear', mood:'stormy',
     speak:"Hey, it's Fear. I noticed you got nervous at some point.",
     prompt:"Why did you bring me along? What were you afraid might happen?",
     nudges:["Was it about the water, the weather, or something else?","What got you through it?"],
+    chips:["capsized","the big waves","the deep water"],
     affirm:"Thanks for telling me. Feeling afraid on the water is completely normal, even for experienced paddlers." },
   { id:'anxiety', label:'Anxiety', mood:'stormy',
     speak:"It's Anxiety. I kept popping up when you weren't sure what was coming.",
     prompt:"Why did you bring me along? What were you worried about, before or during this moment?",
     nudges:["Was the worry about yourself, your team, or the conditions?","Did the moment turn out as bad as you expected?"],
+    chips:["before we started","not knowing what to do","the safety briefing"],
     affirm:"Thanks for telling me. It's okay to feel anxious before or during something new and challenging." },
   { id:'envy', label:'Envy', mood:'overcast',
     speak:"Hi, it's Envy. Something about someone else's moment caught your eye.",
     prompt:"Why did you bring me along? Was there a moment you wished you were doing something differently?",
     nudges:["What exactly did you want that you felt you didn't have?","What would it have taken for you to feel that way yourself?"],
+    chips:["someone else's turn","another team","someone did it better"],
     affirm:"Thanks for telling me. Wanting something different sometimes doesn't make you a bad teammate." },
   { id:'ennui', label:'Boredom', mood:'calm',
     speak:"It's Boredom here. Not every minute out there was thrilling, huh?",
     prompt:"Why did you bring me along? When during the 3 days did time feel like it was dragging?",
     nudges:["What were you doing, or waiting to do, in that moment?","What would have made that time feel less slow?"],
+    chips:["waiting around","paddling in a straight line","the long wait"],
     affirm:"Thanks for telling me. Even exciting trips have slow moments — that's completely normal." },
   { id:'embarrassment', label:'Embarrassment', mood:'calm',
     speak:"Hey, Embarrassment here. Something happened that you'd rather forget.",
     prompt:"Why did you bring me along? What happened that made you feel this way in front of others?",
     nudges:["Did anyone actually notice, or was it mostly in your head?","How did you recover from it?"],
+    chips:["falling in front of everyone","getting it wrong","everyone was watching"],
     affirm:"Thanks for telling me. Everyone has moments they feel self-conscious about — you're not alone in that." },
   { id:'nostalgia', label:'Nostalgia', mood:'calm',
     speak:"It's Nostalgia. Something out there took you somewhere else in your mind.",
     prompt:"Why did you bring me along? What moment made you think back to something from before the trip?",
     nudges:["What did it remind you of?","Why do you think that memory came up right then?"],
+    chips:["it reminded me of...","back home","something familiar"],
     affirm:"Thanks for telling me. It makes sense for old memories to surface in a new, intense experience like this." },
 ];
 
@@ -655,6 +674,7 @@ const App = {
     document.getElementById('reflectBox').classList.remove('flagged');
     document.getElementById('nudgeBox').classList.remove('show','blocked');
     document.getElementById('journeyNextBtn').textContent = 'Continue';
+    this.renderChips(em);
     this.onReflectInput();
 
     const askEl = document.getElementById('journeyAsk');
@@ -662,6 +682,33 @@ const App = {
     document.getElementById('journeyAffirm').style.display = 'none';
     askEl.classList.remove('screen-fade'); void askEl.offsetWidth; askEl.classList.add('screen-fade');
     setTimeout(()=>document.getElementById('reflectBox').focus(), isFirst?400:250);
+  },
+
+  renderChips(em){
+    const row = document.getElementById('chipRow'); row.innerHTML = '';
+    const chips = [...(em.chips||[]), ...GENERAL_CHIPS];
+    chips.forEach(text=>{
+      const btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'chip-btn'; btn.textContent = text;
+      btn.onclick = ()=>this.insertChip(text);
+      row.appendChild(btn);
+    });
+  },
+
+  insertChip(text){
+    const box = document.getElementById('reflectBox');
+    const hadFocus = document.activeElement === box;
+    const start = hadFocus && box.selectionStart!=null ? box.selectionStart : box.value.length;
+    const end = hadFocus && box.selectionEnd!=null ? box.selectionEnd : box.value.length;
+    const before = box.value.slice(0, start);
+    const after = box.value.slice(end);
+    const needsSpaceBefore = before.length>0 && !/\s$/.test(before);
+    const insert = (needsSpaceBefore?' ':'') + text + ' ';
+    box.value = before + insert + after;
+    const caret = (before + insert).length;
+    box.focus();
+    box.setSelectionRange(caret, caret);
+    this.onReflectInput();
   },
 
   onReflectInput(){
@@ -706,6 +753,7 @@ const App = {
     }
 
     c.reason = text;
+    c.bypassedNudge = this.nudgeShown && words < WORD_THRESHOLD;
     this.saveProgress();
 
     document.getElementById('affirmText').textContent = em.affirm;
@@ -760,7 +808,7 @@ const App = {
       store[this.sessionId] = {
         pseudonym: this.pseudonym.trim().slice(0,60),
         persona: this.persona || '',
-        emotions: this.placedCats.map(c=>({ id:c.id, label:c.label, reason:c.reason||'' })),
+        emotions: this.placedCats.map(c=>({ id:c.id, label:c.label, reason:c.reason||'', bypassedNudge:Boolean(c.bypassedNudge) })),
         complete: Boolean(complete),
         updatedAt: new Date().toISOString()
       };
