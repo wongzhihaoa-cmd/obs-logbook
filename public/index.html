@@ -209,7 +209,7 @@
 
   .skip-link{ margin-top:14px; background:none; border:none; color:var(--ink-soft); font-family:'Nunito',sans-serif; font-size:13.5px; text-decoration:underline; cursor:pointer; }
 
-  @media (prefers-reduced-motion: reduce){ *,*::before,*::after{ animation-duration:0.01ms !important; transition-duration:0.01ms !important; } }
+  @media (prefers-reduced-motion: reduce){ *,*::before,*::after{ animation-duration:0.01ms !important; animation-iteration-count:1 !important; transition-duration:0.01ms !important; } }
 </style>
 </head>
 <body>
@@ -348,7 +348,8 @@
       <div class="eyebrow">Almost done</div>
       <h1 class="title" style="font-size:23px;">Your logbook</h1>
       <div id="reviewList"></div>
-      <button class="btn full" style="margin-top:18px;" onclick="App.submitFinal()">Submit my logbook</button>
+      <div class="nudge-box" id="submitError" style="margin-top:14px;"></div>
+      <button class="btn full" style="margin-top:18px;" onclick="App.submitFinal()" id="submitFinalBtn">Submit my logbook</button>
     </div>
   </section>
 
@@ -566,7 +567,13 @@ const App = {
     document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
     document.getElementById('screen-'+screen).classList.add('active');
     if(screen==='select'){ this.renderKayak(); this.renderProgress('progressPips'); }
-    if(screen==='review'){ this.renderReview(); }
+    if(screen==='review'){
+      this.renderReview();
+      document.getElementById('submitError').classList.remove('show');
+      const btn = document.getElementById('submitFinalBtn');
+      btn.disabled = false;
+      btn.textContent = 'Submit my logbook';
+    }
   },
 
   renderPersonaPick(){
@@ -851,13 +858,29 @@ const App = {
     await this.postResponse(false);
   },
   async submitFinal(){
-    const ok = await this.postResponse(true);
+    const btn = document.getElementById('submitFinalBtn');
+    const errEl = document.getElementById('submitError');
+    errEl.classList.remove('show');
+    btn.disabled = true;
+    btn.textContent = 'Submitting…';
+
+    let ok = await this.postResponse(true);
     if(!ok){
       // one retry — flaky network on a boat launch site is common
       await new Promise(r=>setTimeout(r,800));
-      await this.postResponse(true);
+      ok = await this.postResponse(true);
     }
-    this.go('done');
+
+    if(ok){
+      this.go('done');
+      return;
+    }
+
+    btn.disabled = false;
+    btn.textContent = 'Try submitting again';
+    errEl.textContent = "Couldn't save your logbook — check your connection and try again.";
+    errEl.classList.add('show');
+    setTimeout(()=>errEl.scrollIntoView({block:'end', behavior:'smooth'}), 50);
   },
   async postResponse(complete){
     try{
