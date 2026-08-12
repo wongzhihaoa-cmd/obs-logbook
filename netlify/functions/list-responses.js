@@ -1,54 +1,78 @@
 import { getStore } from '@netlify/blobs';
 
-// The PIN lives in a Netlify environment variable (Site settings > Environment
-// variables > TEACHER_PIN), never in client-side code — anyone reading the
-// page source can't see it, unlike the old artifact version.
+const STORE_NAME = process.env.BLOB_STORE_NAME || 'kayak-logbook-v2';
+
+function json(statusCode, payload) {
+  return {
+    statusCode,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store'
+    },
+    body: JSON.stringify(payload)
+  };
+}
+
+function getProvidedPin(event) {
+  return String(
+    event?.headers?.['x-teacher-pin'] ||
+    event?.headers?.['X-Teacher-Pin'] ||
+    ''
+  ).trim();
+}
+
 export const handler = async (event) => {
-  const expected = process.env.TEACHER_PIN;
-  const provided = event.headers['x-teacher-pin'] || (event.queryStringParameters || {}).pin;
+  if (event.httpMethod !== 'GET') return json(405, { error: 'Method not allowed' });
+
+  const expected = String(process.env.TEACHER_PIN || '').trim();
+  const provided = getProvidedPin(event);
 
   if (!expected) {
-    return { statusCode: 500, body: JSON.stringify({ error: 'TEACHER_PIN not configured on the server' }) };
+    return json(500, {
+      error: 'TEACHER_PIN is not configured in Netlify environment variables.'
+    });
   }
-  if (provided !== expected) {
-    return { statusCode: 401, body: JSON.stringify({ error: 'Incorrect PIN' }) };
+
+  if (!provided || provided !== expected) {
+    return json(401, { error: 'Incorrect PIN' });
   }
 
   try {
-    // Eventual consistency — see save-response.js. A just-submitted logbook can
-    // take a moment to appear; the dashboard's Refresh button covers that.
-    const store = getStore({ name: 'kayak-responses' });
+    // v2 store name avoids namespace problems with older @netlify/blobs stores.
+    // Strong reads make the dashboard immediately reflect the latest write/reset.
+    const store = getStore({ name: STORE_NAME, consistency: 'strong' });
     const { blobs } = await store.list({ prefix: 'resp_' });
 
     const items = [];
-    for (const b of blobs) {
-      const val = await store.get(b.key, { type: 'json' });
-      if (val) items.push(val);
+    for (const blob of blobs) {
+      const value = await store.get(blob.key, { type: 'json', consistency: 'strong' });
+      if (value) items.push(value);
     }
 
-    // Aggregate counts per emotion, for the teacher dashboard summary
+    items.sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
+
     const emotionCounts = {};
     let completeCount = 0;
-    items.forEach(it => {
-      if (it.complete) completeCount++;
-      (it.emotions || []).forEach(e => {
-        if (!e.label) return;
-        emotionCounts[e.label] = (emotionCounts[e.label] || 0) + 1;
-      });
-    });
 
-    return {
-      statusCode: 200,
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        total: items.length,
-        complete: completeCount,
-        emotionCounts,
-        items,
-      }),
-    };
+    for (const item of items) {
+      if (item.complete) completeCount++;
+      for (const emotion of Array.isArray(item.emotions) ? item.emotions : []) {
+        if (!emotion?.label) continue;
+        emotionCounts[emotion.label] = (emotionCounts[emotion.label] || 0) + 1;
+      }
+    }
+
+    return json(200, {
+      total: items.length,
+      complete: completeCount,
+      emotionCounts,
+      items
+    });
   } catch (err) {
-    console.error('list-responses failed', err);
-    return { statusCode: 500, body: JSON.stringify({ error: 'Could not load responses' }) };
+    console.error('list-responses failed:', err);
+    return json(500, {
+      error: 'Could not load responses.',
+      detail: err instanceof Error ? err.message : String(err)
+    });
   }
 };
