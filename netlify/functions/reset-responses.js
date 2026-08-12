@@ -38,7 +38,10 @@ export const handler = async (event) => {
   }
 
   try {
-    const store = getStore({ name: STORE_NAME, consistency: 'strong' });
+    // Eventual (default) consistency on purpose — see save-response.js.
+    // `consistency: 'strong'` throws BlobsConsistencyError on any Netlify runtime
+    // that doesn't expose an `uncachedEdgeURL`, which silently broke this reset.
+    const store = getStore({ name: STORE_NAME });
     const { blobs } = await store.list({ prefix: 'resp_' });
     let deleted = 0;
 
