@@ -1,67 +1,40 @@
-# Kayak Logbook — Netlify deployment
+# Kayak Logbook — static, on-device deployment
 
-## What changed from the Claude-artifact version
-- `window.storage` (only exists inside Claude.ai) is replaced by **Netlify Blobs**,
-  accessed through two serverless functions in `netlify/functions/`.
-- The teacher view is now its own page (`teacher.html`), not a hidden panel in the
-  student page, and the PIN is checked **on the server** — it's no longer sitting in
-  plain sight in the page's JavaScript.
-- The layout now has a desktop treatment: on screens wider than 760px the student
-  app sits in a centered "phone frame" instead of stretching edge-to-edge.
+A fully static site — no backend, no database, no build step. Everything runs
+in the browser.
 
-## Deploy steps
+## How it works
+- **Student app** (`public/index.html`) walks a student through the logbook
+  flow (pick a persona, choose 3 feelings, reflect on each) and, on submit,
+  writes the response straight to the browser's `localStorage` — no network
+  call, nothing sent anywhere.
+- **Teacher view** (`public/teacher.html`) reads that same `localStorage` key
+  and lists the logbooks submitted on that device. It only shows what's in
+  the browser it's opened in — if students used a shared classroom device,
+  the teacher opens `teacher.html` on that same device to see their entries.
+  There's no PIN, no export, and no way to reset/clear the data from the
+  page — it's just a plain read-only view.
+- `public/assets.js` holds the shared base64 image data used by both pages.
 
-1. **Push this folder to a GitHub repo** (Netlify deploys from git).
-   ```
-   git init
-   git add .
-   git commit -m "kayak logbook"
-   git branch -M main
-   git remote add origin <your-empty-github-repo-url>
-   git push -u origin main
-   ```
+## Deploy on Vercel
+1. Push this repo to GitHub.
+2. On vercel.com → Add New → Project → import the repo. `vercel.json` sets
+   `outputDirectory` to `public`, so Vercel serves the site as static files
+   with no build command needed.
+3. Your student link is `https://<your-project>.vercel.app/` and the teacher
+   link is `https://<your-project>.vercel.app/teacher.html`.
 
-2. **Connect it on Netlify**: netlify.com → Add new site → Import an existing
-   project → pick the repo. Build settings are already defined in `netlify.toml`
-   (publish = `public`, functions = `netlify/functions`) — Netlify should detect
-   them automatically; you don't need to type anything into the build command box.
-
-3. **Set the teacher PIN** — Site configuration → Environment variables → add
-   `TEACHER_PIN` with whatever code you want your students' teacher to use.
-   This is what `list-responses.js` checks against. Nothing works without this step.
-
-4. **Deploy**. Netlify installs `@netlify/blobs` from `package.json` automatically
-   and provisions the blob store the first time a function runs — no separate
-   database signup, no connection string.
-
-5. Your student link is `https://<your-site>.netlify.app/` and the teacher link is
-   `https://<your-site>.netlify.app/teacher.html`.
-
-## Local testing (optional)
+## Local testing
+Any static file server works, e.g.:
 ```
-npm install -g netlify-cli
-netlify dev
-```
-This runs the functions and emulates Blobs locally. Without `netlify dev`,
-opening `index.html` directly as a file won't work — the save calls need the
-`/.netlify/functions/...` routes, which only exist once Netlify (or `netlify dev`)
-is serving the site.
-
-## Files
-```
-netlify.toml                        — build config
-package.json                        — declares @netlify/blobs dependency
-netlify/functions/save-response.js  — writes one student's logbook (called after
-                                       every cutscene, and again on final submit)
-netlify/functions/list-responses.js — PIN-gated, returns all logbooks + aggregate counts
-public/index.html                   — student app
-public/teacher.html                 — teacher dashboard (stats, bar chart, per-student list, CSV)
-public/assets.js                    — shared base64 image data for both pages
+npx serve public
 ```
 
-## Known limitation carried over
-Same as before: there's still no way for a student to resume an exact half-finished
-session after fully closing the tab (no localStorage/cookie tracking a session id).
-Progressive autosave means partial answers aren't lost from the *teacher's* side —
-they just can't resume it themselves mid-flow. Fixable later with a short code
-students note down, if it turns out to matter in practice.
+## Known limitations
+- Data lives only in that browser's `localStorage` — it isn't synced across
+  devices, isn't backed up, and is lost if the browser's site data is
+  cleared.
+- There's still no way for a student to resume an exact half-finished
+  session after fully closing the tab (no session id carried across visits).
+  Progressive autosave means partial answers aren't lost from the teacher's
+  side — they just can't be resumed by the student mid-flow.
