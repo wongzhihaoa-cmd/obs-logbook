@@ -68,8 +68,10 @@
 
   /* ---------- select scene ---------- */
   .scene-wrap{ width:100%; height:100%; display:flex; flex-direction:column; }
-  .top-bar{ display:flex; align-items:center; justify-content:center; padding:16px 18px; color:#fff; }
+  .top-bar{ display:flex; align-items:center; justify-content:center; padding:16px 18px; color:#fff; position:relative; }
   .progress-pips{ display:flex; gap:7px; }
+  .top-bar-back{ position:absolute; left:14px; color:#fff !important; border-color:rgba(255,255,255,0.5) !important; }
+  .card > .back-btn{ margin-bottom:12px; }
   .pip{ width:9px; height:9px; border-radius:50%; background:rgba(255,255,255,0.32); transition:background .25s, transform .25s; }
   .pip.filled{ background:var(--coral); transform:scale(1.15); }
   .instruction-banner{ align-self:center; margin:0 auto 4px; text-align:center; color:#fff; text-shadow:0 2px 10px rgba(0,0,0,0.35); padding:0 20px; }
@@ -177,7 +179,27 @@
 
   .done-emoji{ font-size:44px; margin-bottom:8px; }
 
-  .teacher-dot{ position:absolute; bottom:10px; right:12px; width:26px; height:26px; border-radius:50%; background:rgba(255,255,255,0.12); border:none; z-index:50; opacity:0.55; cursor:pointer; }
+  .btn.danger{ background:transparent; color:var(--coral-deep); box-shadow:none; border:2px solid var(--coral-deep); }
+  .btn.danger-solid{ background:var(--coral-deep); border-color:var(--coral-deep); color:#fff; }
+
+  .teacher-panel-note{ font-size:12.5px; color:var(--ink-soft); margin:0 0 8px; line-height:1.5; }
+  .teacher-panel{ display:none; margin-top:14px; padding-top:14px; border-top:1.5px dashed var(--line); text-align:left; }
+  .teacher-panel.show{ display:block; }
+  #teacherPinError{ display:none; color:var(--coral-deep); font-size:12.5px; margin:-2px 0 10px; }
+  #teacherPinError.show{ display:block; }
+  .teacher-panel-actions{ display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
+
+  .confirm-panel{ display:none; background:#fff5f0; border:2px solid var(--coral-deep); border-radius:12px; padding:14px 16px; margin-bottom:12px; }
+  .confirm-panel.show{ display:block; }
+  .confirm-panel h3{ margin:0 0 6px; font-size:15px; color:var(--coral-deep); }
+  .confirm-panel p{ margin:0 0 10px; font-size:13px; color:var(--ink-soft); line-height:1.5; }
+  .confirm-panel input{ width:100%; max-width:220px; padding:9px 11px; border-radius:9px; border:2px solid var(--line); font-family:'Nunito',sans-serif; font-size:14px; margin-bottom:10px; display:block; }
+  .confirm-panel .confirm-actions{ display:flex; gap:8px; flex-wrap:wrap; }
+
+  #teacherResetNote{ display:none; font-size:12.5px; color:#2f7a3d; font-weight:700; margin:-4px 0 10px; }
+  #teacherResetNote.show{ display:block; }
+
+  .teacher-dashboard-link{ display:inline-block; font-size:12.5px; color:var(--ink-soft); text-decoration:underline; }
 
   /* ---------- desktop: contain the mobile-first scene in a centered "device" frame ---------- */
   @media (min-width: 760px){
@@ -205,12 +227,40 @@
       <h1 class="title">Your Logbook of Feelings</h1>
       <p class="lede">Over the last 3 days on the water, a few feelings followed you around — maybe more than you noticed. Choose three, and bring them with you on one last trip through your logbook.</p>
       <button class="btn full" onclick="App.go('setup')">Start my logbook</button>
+
+      <button class="skip-link" id="teacherToggleBtn" onclick="App.toggleTeacherPanel()">Teacher tools</button>
+
+      <div class="teacher-panel" id="teacherPanel">
+        <p class="teacher-panel-note">Enter the class PIN to export or reset this class's logbooks.</p>
+        <input class="text-input" id="teacherPin" inputmode="numeric" placeholder="PIN" autocomplete="off">
+        <div id="teacherPinError">Incorrect PIN — try again.</div>
+
+        <div class="teacher-panel-actions">
+          <button class="btn ghost small" onclick="App.teacherExportCsv()">⬇ Export CSV</button>
+          <button class="btn danger small" onclick="App.teacherToggleResetConfirm(true)">⚠ Reset class data</button>
+        </div>
+
+        <div class="confirm-panel" id="teacherResetPanel">
+          <h3>Delete all submitted logbooks?</h3>
+          <p>This will permanently remove every submitted response for this class. This cannot be undone.</p>
+          <input id="teacherResetConfirmInput" placeholder="Type DELETE to confirm" autocomplete="off">
+          <div class="confirm-actions">
+            <button class="btn ghost small" onclick="App.teacherToggleResetConfirm(false)">Cancel, keep data</button>
+            <button class="btn danger small" id="teacherResetConfirmBtn" disabled onclick="App.teacherResetData()">Delete all data</button>
+          </div>
+        </div>
+
+        <p id="teacherResetNote"></p>
+
+        <a class="teacher-dashboard-link" href="teacher.html">Open full dashboard →</a>
+      </div>
     </div>
   </section>
 
   <!-- SETUP -->
   <section class="screen" id="screen-setup">
     <div class="card">
+      <button class="btn ghost small back-btn" onclick="App.goBack()">← Back</button>
       <div class="eyebrow">Step 1</div>
       <h1 class="title" style="font-size:23px;">Who's paddling?</h1>
       <div class="persona-pick" id="personaPick"></div>
@@ -225,7 +275,10 @@
   <!-- SELECT -->
   <section class="screen" id="screen-select">
     <div class="scene-wrap">
-      <div class="top-bar"><div class="progress-pips" id="progressPips"></div></div>
+      <div class="top-bar">
+        <button class="btn ghost small back-btn top-bar-back" onclick="App.goBack()">← Back</button>
+        <div class="progress-pips" id="progressPips"></div>
+      </div>
       <div class="instruction-banner">
         <div class="display">Choose 3 feelings to bring with you</div>
         <p>Tap or drag a cat into your kayak</p>
@@ -255,7 +308,10 @@
   <!-- JOURNEY -->
   <section class="screen" id="screen-journey">
     <div class="journey-wrap">
-      <div class="top-bar"><div class="progress-pips" id="progressPipsJourney"></div></div>
+      <div class="top-bar">
+        <button class="btn ghost small back-btn top-bar-back" onclick="App.goBack()">← Back</button>
+        <div class="progress-pips" id="progressPipsJourney"></div>
+      </div>
       <div class="companion-row" id="companionRow"></div>
       <div class="cat-stage"><img class="cat-stage-img" id="stageCatImg" src="" alt=""></div>
 
@@ -288,6 +344,7 @@
   <!-- REVIEW -->
   <section class="screen" id="screen-review">
     <div class="card review-card">
+      <button class="btn ghost small back-btn" onclick="App.goBack()">← Back</button>
       <div class="eyebrow">Almost done</div>
       <h1 class="title" style="font-size:23px;">Your logbook</h1>
       <div id="reviewList"></div>
@@ -303,8 +360,6 @@
       <p class="lede">Thanks for being honest about your expedition. Your reflection has been saved.</p>
     </div>
   </section>
-
-  <a class="teacher-dot" href="teacher.html" aria-label="teacher view"></a>
 </div>
 
 <script>
@@ -418,6 +473,92 @@ const App = {
     document.getElementById('reflectBox').addEventListener('input', ()=>this.onReflectInput());
     this.go('intro');
     this.setupDrag();
+    document.getElementById('teacherResetConfirmInput').addEventListener('input', ()=>this.teacherArmResetButton());
+  },
+
+  /* ---------- teacher tools (on intro screen) ---------- */
+  toggleTeacherPanel(){
+    document.getElementById('teacherPanel').classList.toggle('show');
+    document.getElementById('teacherPinError').classList.remove('show');
+  },
+
+  async teacherExportCsv(){
+    const pin = document.getElementById('teacherPin').value.trim();
+    const errEl = document.getElementById('teacherPinError');
+    errEl.classList.remove('show');
+    if(!pin) return;
+    try{
+      const res = await fetch('/.netlify/functions/list-responses?pin=' + encodeURIComponent(pin), {
+        headers: { 'x-teacher-pin': pin }
+      });
+      if(!res.ok){
+        if(res.status === 401){ errEl.classList.add('show'); return; }
+        throw new Error('status ' + res.status);
+      }
+      const data = await res.json();
+      const items = data.items || [];
+      if(!items.length){ errEl.textContent = 'No logbooks to export yet.'; errEl.classList.add('show'); return; }
+      let rows = [['pseudonym','persona','complete','updatedAt','emotion','reason']];
+      items.forEach(it=>{
+        (it.emotions||[]).forEach(e=>{
+          rows.push([it.pseudonym, it.persona, it.complete, it.updatedAt, e.label, (e.reason||'').replace(/\n/g,' ').replace(/"/g,'""')]);
+        });
+      });
+      const csv = rows.map(r=>r.map(v=>`"${String(v??'')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], {type:'text/csv'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'kayak_logbook_responses.csv';
+      a.click();
+    }catch(err){
+      console.error('export failed', err);
+      errEl.textContent = 'Could not export — try again.';
+      errEl.classList.add('show');
+    }
+  },
+
+  teacherToggleResetConfirm(show){
+    document.getElementById('teacherResetPanel').classList.toggle('show', show);
+    document.getElementById('teacherResetNote').classList.remove('show');
+    document.getElementById('teacherResetConfirmInput').value = '';
+    this.teacherArmResetButton();
+  },
+
+  teacherArmResetButton(){
+    const armed = document.getElementById('teacherResetConfirmInput').value.trim() === 'DELETE';
+    const btn = document.getElementById('teacherResetConfirmBtn');
+    btn.disabled = !armed;
+    btn.classList.toggle('danger-solid', armed);
+  },
+
+  async teacherResetData(){
+    const btn = document.getElementById('teacherResetConfirmBtn');
+    if(btn.disabled) return;
+    const pin = document.getElementById('teacherPin').value.trim();
+    const errEl = document.getElementById('teacherPinError');
+    errEl.classList.remove('show');
+    if(!pin) return;
+    btn.disabled = true;
+    try{
+      const res = await fetch('/.netlify/functions/reset-responses', {
+        method: 'POST',
+        headers: { 'x-teacher-pin': pin }
+      });
+      if(!res.ok){
+        if(res.status === 401){ errEl.classList.add('show'); this.teacherArmResetButton(); return; }
+        throw new Error('status ' + res.status);
+      }
+      const result = await res.json();
+      this.teacherToggleResetConfirm(false);
+      const note = document.getElementById('teacherResetNote');
+      note.textContent = `All class data cleared (${result.deleted || 0} logbook${result.deleted===1?'':'s'} deleted).`;
+      note.classList.add('show');
+    }catch(err){
+      console.error('reset failed', err);
+      this.teacherArmResetButton();
+      errEl.textContent = 'Could not reset data — try again.';
+      errEl.classList.add('show');
+    }
   },
 
   go(screen){
@@ -564,6 +705,27 @@ const App = {
     this.goTransition(0, true);
   },
 
+  goBack(){
+    if(this.screen==='setup'){ this.go('intro'); return; }
+    if(this.screen==='select'){ this.go('setup'); return; }
+    if(this.screen==='journey'){
+      if(this.journeyIndex>0){
+        this.journeyIndex--;
+        this.go('journey');
+        this.renderCutscene(this.journeyIndex);
+      } else {
+        this.go('select');
+      }
+      return;
+    }
+    if(this.screen==='review'){
+      this.journeyIndex = this.placedCats.length-1;
+      this.go('journey');
+      this.renderCutscene(this.journeyIndex);
+      return;
+    }
+  },
+
   /* ---------- travel transition: kayak glides through scenery before each cutscene ---------- */
   goTransition(index, isFirst){
     this.setBg(JOURNEY_BG_SEQUENCE[index] || 'calm');
@@ -601,11 +763,11 @@ const App = {
     document.getElementById('journeyStep').textContent = `Day ${index+1} · Feeling ${index+1} of ${REQUIRED_CATS}`;
     document.getElementById('journeySpeak').textContent = em.speak;
     document.getElementById('journeyPrompt').textContent = em.prompt;
-    document.getElementById('reflectBox').value = '';
+    document.getElementById('reflectBox').value = c.reason || '';
     document.getElementById('reflectBox').classList.remove('flagged');
-    document.getElementById('wordCount').textContent = '0 words';
     document.getElementById('nudgeBox').classList.remove('show','blocked');
     document.getElementById('journeyNextBtn').textContent = 'Continue';
+    this.onReflectInput();
 
     const askEl = document.getElementById('journeyAsk');
     askEl.style.display = 'block';
