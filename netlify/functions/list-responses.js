@@ -15,7 +15,9 @@ export const handler = async (event) => {
   }
 
   try {
-    const store = getStore({ name: 'kayak-responses', consistency: 'strong' });
+    // Eventual consistency — see save-response.js. A just-submitted logbook can
+    // take a moment to appear; the dashboard's Refresh button covers that.
+    const store = getStore({ name: 'kayak-responses' });
     const { blobs } = await store.list({ prefix: 'resp_' });
 
     const items = [];

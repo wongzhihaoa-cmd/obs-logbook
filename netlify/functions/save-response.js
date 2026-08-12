@@ -39,7 +39,10 @@ export const handler = async (event) => {
   };
 
   try {
-    const store = getStore({ name: 'kayak-responses', consistency: 'strong' });
+    // Default (eventual) consistency on purpose. `consistency: 'strong'` throws
+    // BlobsConsistencyError on any Netlify runtime that doesn't expose an
+    // `uncachedEdgeURL`, which silently broke every save and every teacher read.
+    const store = getStore({ name: 'kayak-responses' });
     const key = 'resp_' + String(sessionId).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 80);
     await store.setJSON(key, payload);
     return { statusCode: 200, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ok: true }) };
