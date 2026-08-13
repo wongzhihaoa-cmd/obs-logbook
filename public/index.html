@@ -162,7 +162,7 @@
   /* ---------- travel transition (between cutscenes) ---------- */
   .transition-wrap{ width:100%; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; position:relative; }
   .transition-caption{ color:#fff; text-shadow:0 2px 10px rgba(0,0,0,0.4); font-family:'Baloo 2',sans-serif; font-weight:700; font-size:17px; text-align:center; padding:0 30px; margin-bottom:18px; }
-  .glide-figure{ position:relative; width:min(58vw, 250px); opacity:0; filter:drop-shadow(0 14px 18px rgba(0,0,0,0.28)); will-change:transform,opacity; }
+  .glide-figure{ position:relative; width:min(58vw, 250px); opacity:0; filter:drop-shadow(0 14px 18px rgba(0,0,0,0.28)); }
   .glide-figure img{ width:100%; display:block; }
   .glide-figure.play{ animation:glide 2.35s linear both; }
   @keyframes glide{
@@ -196,7 +196,13 @@
 
   .skip-link{ margin-top:14px; background:none; border:none; color:var(--ink-soft); font-family:'Nunito',sans-serif; font-size:13.5px; text-decoration:underline; cursor:pointer; }
 
-  @media (prefers-reduced-motion: reduce){ *,*::before,*::after{ animation-duration:0.01ms !important; animation-iteration-count:1 !important; transition-duration:0.01ms !important; } }
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{ animation-duration:0.01ms !important; animation-iteration-count:1 !important; transition-duration:0.01ms !important; }
+    /* glide's own end keyframe is opacity:0 (it glides off-screen) — under
+       reduced motion the forced 0.01ms duration lands right on that frame,
+       so the figure would never be seen at all. Pin it visible instead. */
+    .glide-figure.play{ opacity:1 !important; transform:none !important; }
+  }
 </style>
 </head>
 <body>
@@ -640,7 +646,12 @@ const App = {
 
     fig.classList.remove('play');
     void fig.offsetWidth;
-    requestAnimationFrame(()=>fig.classList.add('play'));
+    // Safari doesn't reliably restart a CSS animation off a single rAF —
+    // the reflow above isn't guaranteed to be committed before that frame
+    // paints. A nested rAF forces it into the frame after.
+    requestAnimationFrame(()=>{
+      requestAnimationFrame(()=>fig.classList.add('play'));
+    });
 
     clearTimeout(this._transitionTimer);
     this._transitionTimer = setTimeout(()=>{
